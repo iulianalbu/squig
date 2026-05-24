@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:equatable/equatable.dart';
 
 enum EdgeStyle { squiggly, angled, straight }
+enum PatternType { horizontal, circular, grid, spiral }
+enum BossFigure { none, triangle, diamond, pentagon, hexagon, circle }
 
 class SquigTheme extends Equatable {
   final Color backgroundColor;
@@ -24,6 +26,9 @@ class LevelSpec extends Equatable {
   final double distortion;
   final double lineDensity;
   final EdgeStyle edgeStyle;
+  final PatternType patternType;
+  final List<int> lockedIndices;
+  final BossFigure bossFigure; // New: focal point for every 5th level
   final SquigTheme theme;
   final String seed;
 
@@ -35,9 +40,14 @@ class LevelSpec extends Equatable {
     required this.distortion,
     required this.lineDensity,
     required this.edgeStyle,
+    required this.patternType,
+    required this.lockedIndices,
+    required this.bossFigure,
     required this.theme,
     required this.seed,
   });
+
+  bool get isBossLevel => bossFigure != BossFigure.none;
 
   @override
   List<Object?> get props => [
@@ -48,6 +58,9 @@ class LevelSpec extends Equatable {
         distortion,
         lineDensity,
         edgeStyle,
+        patternType,
+        lockedIndices,
+        bossFigure,
         theme,
         seed,
       ];

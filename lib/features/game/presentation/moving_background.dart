@@ -35,6 +35,8 @@ class MovingBackground extends Component {
       distortion: levelSpec.distortion,
       backgroundColor: levelSpec.theme.backgroundColor,
       lineColor: levelSpec.theme.lineColor,
+      type: levelSpec.patternType,
+      bossFigure: levelSpec.bossFigure,
     );
 
     _shader = ImageShader(

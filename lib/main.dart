@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:squig/app/squig_app.dart';
@@ -7,6 +8,15 @@ import 'package:squig/core/utils/audio_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Lock to Portrait Mode
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+
+  // Enable Immersive Mode
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   
   // Initialize Audio
   // Note: This will fail if files are missing, so we'll catch errors 

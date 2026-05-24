@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SQUIG - Level Selection</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-card {
+            background: rgba(25, 25, 25, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(192, 192, 192, 0.1);
+        }
+        .liquid-glow {
+            box-shadow: 0 0 15px rgba(0, 221, 221, 0.4);
+        }
+        .topo-line {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: dash 60s linear infinite;
+        }
+        @keyframes dash {
+            to { stroke-dashoffset: 0; }
+        }
+        .liquid-button:active {
+            transform: scale(1.02);
+            box-shadow: 0 0 25px rgba(0, 221, 221, 0.6);
+        }
+        body {
+            background-color: #000000;
+            overflow-x: hidden;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-low": "#151d1d",
+                        "tertiary-fixed": "#fce442",
+                        "surface": "#0d1515",
+                        "on-error-container": "#ffdad6",
+                        "on-surface-variant": "#b9cac9",
+                        "inverse-primary": "#006a6a",
+                        "error": "#ffb4ab",
+                        "on-tertiary-container": "#716500",
+                        "on-secondary-fixed": "#1a1c1c",
+                        "on-error": "#690005",
+                        "primary": "#ffffff",
+                        "background": "#0d1515",
+                        "on-tertiary-fixed-variant": "#504700",
+                        "on-tertiary": "#383100",
+                        "on-secondary-container": "#b8b8b8",
+                        "outline-variant": "#3a4a49",
+                        "tertiary-fixed-dim": "#dec723",
+                        "outline": "#839493",
+                        "surface-variant": "#2e3636",
+                        "secondary-container": "#484949",
+                        "surface-tint": "#00dddd",
+                        "primary-fixed-dim": "#00dddd",
+                        "primary-container": "#00fbfb",
+                        "tertiary-container": "#fce442",
+                        "surface-container-high": "#232c2b",
+                        "on-primary": "#003737",
+                        "on-primary-fixed": "#002020",
+                        "on-primary-fixed-variant": "#004f4f",
+                        "surface-container-lowest": "#071010",
+                        "secondary-fixed": "#e3e2e2",
+                        "on-secondary": "#2f3131",
+                        "tertiary": "#ffffff",
+                        "on-background": "#dbe4e3",
+                        "on-secondary-fixed-variant": "#464747",
+                        "on-primary-container": "#007070",
+                        "error-container": "#93000a",
+                        "secondary-fixed-dim": "#c6c6c6",
+                        "surface-dim": "#0d1515",
+                        "inverse-surface": "#dbe4e3",
+                        "on-surface": "#dbe4e3",
+                        "secondary": "#c6c6c6",
+                        "primary-fixed": "#00fbfb",
+                        "surface-container-highest": "#2e3636",
+                        "surface-container": "#192121",
+                        "on-tertiary-fixed": "#201c00",
+                        "surface-bright": "#323b3b",
+                        "inverse-on-surface": "#293232"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-margin": "24px",
+                        "element-gap": "12px",
+                        "unit": "8px",
+                        "gutter": "16px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "label-caps": ["JetBrains Mono"],
+                        "display-lg": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "headline-md-mobile": ["Inter"],
+                        "headline-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "500"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "headline-md-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-md": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="text-on-surface selection:bg-surface-tint selection:text-on-primary">
+<!-- Background Topological Overlay -->
+<div class="fixed inset-0 pointer-events-none opacity-20 z-0 overflow-hidden">
+<svg height="100%" preserveaspectratio="none" viewbox="0 0 1000 1000" width="100%" xmlns="http://www.w3.org/2000/svg">
+<path class="topo-line" d="M0,500 Q250,200 500,500 T1000,500" fill="none" stroke="#C0C0C0" stroke-width="0.5"></path>
+<path class="topo-line" d="M0,600 Q250,300 500,600 T1000,600" fill="none" stroke="#C0C0C0" stroke-width="0.5" style="animation-delay: -5s; opacity: 0.7;"></path>
+<path class="topo-line" d="M0,400 Q250,100 500,400 T1000,400" fill="none" stroke="#00DDDD" stroke-width="0.5" style="animation-delay: -10s; opacity: 0.5;"></path>
+</svg>
+</div>
+<!-- Top Navigation Bar -->
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-container-margin h-16 bg-surface/70 backdrop-blur-xl border-b border-outline-variant/20 shadow-[0_0_15px_rgba(0,221,221,0.1)]">
+<div class="flex items-center gap-4">
+<button class="active:scale-95 duration-200 transition-opacity hover:opacity-80 text-primary">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="font-label-caps text-label-caps tracking-[0.2em] text-primary">SQUIG</h1>
+</div>
+<div class="flex items-center gap-4">
+<button class="active:scale-95 duration-200 transition-opacity hover:opacity-80 text-primary">
+<span class="material-symbols-outlined">timer</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="relative z-10 pt-24 pb-32 px-container-margin max-w-lg mx-auto">
+<!-- Header Text -->
+<div class="text-center mb-12">
+<p class="font-label-caps text-label-caps text-outline uppercase tracking-widest mb-2">Phase One</p>
+<h2 class="font-headline-md-mobile text-headline-md-mobile text-primary">Synchronicity</h2>
+</div>
+<!-- Levels List (Bento-style staggered vertical list) -->
+<div class="flex flex-col gap-gutter">
+<!-- Level 01 (Completed) -->
+<div class="glass-card rounded-xl p-4 flex items-center justify-between group transition-all hover:border-surface-tint/30">
+<div class="flex items-center gap-6">
+<div class="w-12 h-12 rounded-full border border-outline-variant/50 flex items-center justify-center font-label-caps text-label-caps text-outline">
+                        01
+                    </div>
+<div>
+<h3 class="font-body-lg text-body-lg text-primary">Origin Point</h3>
+<p class="font-body-sm text-body-sm text-outline">Completed • 0:42</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-surface-tint opacity-50" data-weight="fill">check_circle</span>
+</div>
+<!-- Level 02 (Active Current) -->
+<div class="glass-card rounded-xl p-4 flex items-center justify-between border-surface-tint/50 liquid-glow relative overflow-hidden group">
+<!-- Inner Glow Background -->
+<div class="absolute inset-0 bg-surface-tint/5 opacity-10 pointer-events-none"></div>
+<div class="flex items-center gap-6">
+<div class="w-12 h-12 rounded-full bg-surface-tint flex items-center justify-center font-label-caps text-label-caps text-on-primary shadow-[0_0_10px_rgba(0,221,221,0.5)]">
+                        02
+                    </div>
+<div>
+<h3 class="font-body-lg text-body-lg text-primary">Refraction</h3>
+<p class="font-body-sm text-body-sm text-surface-tint font-semibold">Active Session</p>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary liquid-button">
+<span class="material-symbols-outlined" data-weight="fill">play_arrow</span>
+</button>
+</div>
+<!-- Level 03 (Locked) -->
+<div class="glass-card rounded-xl p-4 flex items-center justify-between opacity-50">
+<div class="flex items-center gap-6">
+<div class="w-12 h-12 rounded-full border border-outline-variant/20 flex items-center justify-center font-label-caps text-label-caps text-outline/30">
+                        03
+                    </div>
+<div>
+<h3 class="font-body-lg text-body-lg text-outline">Liquid Gates</h3>
+<p class="font-body-sm text-body-sm text-outline/40">Locked</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline/20">lock</span>
+</div>
+<!-- Level 04 (Locked) -->
+<div class="glass-card rounded-xl p-4 flex items-center justify-between opacity-50">
+<div class="flex items-center gap-6">
+<div class="w-12 h-12 rounded-full border border-outline-variant/20 flex items-center justify-center font-label-caps text-label-caps text-outline/30">
+                        04
+                    </div>
+<div>
+<h3 class="font-body-lg text-body-lg text-outline">Oscillation</h3>
+<p class="font-body-sm text-body-sm text-outline/40">Locked</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline/20">lock</span>
+</div>
+<!-- Grid Layout Variation for higher levels -->
+<div class="grid grid-cols-2 gap-gutter mt-2">
+<!-- Level 05 -->
+<div class="glass-card rounded-xl p-4 opacity-40 flex flex-col gap-4">
+<div class="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center font-label-caps text-label-caps text-outline/30">05</div>
+<p class="font-body-sm text-body-sm text-outline/50">Flux</p>
+</div>
+<!-- Level 06 -->
+<div class="glass-card rounded-xl p-4 opacity-40 flex flex-col gap-4">
+<div class="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center font-label-caps text-label-caps text-outline/30">06</div>
+<p class="font-body-sm text-body-sm text-outline/50">Resonance</p>
+</div>
+<!-- Level 07 -->
+<div class="glass-card rounded-xl p-4 opacity-40 flex flex-col gap-4">
+<div class="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center font-label-caps text-label-caps text-outline/30">07</div>
+<p class="font-body-sm text-body-sm text-outline/50">Void</p>
+</div>
+<!-- Level 08 -->
+<div class="glass-card rounded-xl p-4 opacity-40 flex flex-col gap-4">
+<div class="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center font-label-caps text-label-caps text-outline/30">08</div>
+<p class="font-body-sm text-body-sm text-outline/50">Gravity</p>
+</div>
+</div>
+<!-- Progression Slats (Custom Component) -->
+<div class="mt-8">
+<div class="flex justify-between items-center mb-4">
+<span class="font-label-caps text-[10px] text-outline uppercase tracking-widest">Phase Mastery</span>
+<span class="font-label-caps text-[10px] text-surface-tint uppercase tracking-widest">12%</span>
+</div>
+<div class="flex gap-1 h-2">
+<div class="flex-1 bg-surface-tint rounded-full shadow-[0_0_8px_rgba(0,221,221,0.4)]"></div>
+<div class="flex-1 bg-surface-tint opacity-30 rounded-full"></div>
+<div class="flex-1 bg-surface-container-highest rounded-full"></div>
+<div class="flex-1 bg-surface-container-highest rounded-full"></div>
+<div class="flex-1 bg-surface-container-highest rounded-full"></div>
+<div class="flex-1 bg-surface-container-highest rounded-full"></div>
+<div class="flex-1 bg-surface-container-highest rounded-full"></div>
+<div class="flex-1 bg-surface-container-highest rounded-full"></div>
+</div>
+</div>
+</div>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-6 pb-6 pt-3 bg-surface-container-lowest/80 dark:bg-surface-container-lowest/80 backdrop-blur-2xl border-t border-outline-variant/10 shadow-[0_-5px_20px_rgba(0,0,0,0.5)] rounded-t-xl">
+<button class="flex flex-col items-center justify-center text-primary dark:text-primary bg-primary/10 rounded-full w-12 h-12 shadow-[0_0_15px_rgba(0,221,221,0.4)] active:scale-110 duration-300 ease-out">
+<span class="material-symbols-outlined">grid_view</span>
+</button>
+<button class="flex flex-col items-center justify-center text-outline dark:text-outline opacity-50 hover:opacity-100 hover:text-primary transition-all active:scale-110 duration-300 ease-out">
+<span class="material-symbols-outlined">play_arrow</span>
+</button>
+<button class="flex flex-col items-center justify-center text-outline dark:text-outline opacity-50 hover:opacity-100 hover:text-primary transition-all active:scale-110 duration-300 ease-out">
+<span class="material-symbols-outlined">self_improvement</span>
+</button>
+</nav>
+<!-- Micro-interaction Script -->
+<script>
+        document.querySelectorAll('.glass-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
+        });
+
+        // Breathing animation for active element
+        const activeNode = document.querySelector('.liquid-glow');
+        if (activeNode) {
+            let scale = 1;
+            let growing = true;
+            setInterval(() => {
+                if (growing) {
+                    scale += 0.001;
+                    if (scale >= 1.01) growing = false;
+                } else {
+                    scale -= 0.001;
+                    if (scale <= 1) growing = true;
+                }
+                activeNode.style.transform = `scale(${scale})`;
+            }, 50);
+        }
+    </script>
+</body></html>
