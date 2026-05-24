@@ -12,8 +12,10 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
   int currentSlot;    // The slot this piece is currently sitting in
   
   bool _isAnimating = false;
+  bool get isAnimating => _isAnimating;
+  
   Vector2 _dragDelta = Vector2.zero();
-  static const double _swapThreshold = 40.0;
+  static const double _swapThreshold = 30.0;
 
   PieceComponent({
     required this.homeIndex,
@@ -28,7 +30,7 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
     
     _dragDelta += event.localDelta;
 
-    // Check if we've dragged far enough to trigger a slide
+    // Detect direction and trigger slide
     if (_dragDelta.x.abs() > _swapThreshold) {
       final direction = _dragDelta.x > 0 ? SlideDirection.right : SlideDirection.left;
       _attemptSlide(direction);
@@ -54,31 +56,34 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
     _isAnimating = true;
     currentSlot = newSlot;
     
-    final effect = MoveToEffect(
+    add(MoveToEffect(
       targetPosition,
-      EffectController(duration: 0.2, curve: Curves.easeOut),
+      EffectController(duration: 0.25, curve: Curves.easeInOutCubic),
       onComplete: () {
         _isAnimating = false;
       },
-    );
-    add(effect);
+    ));
   }
 
   @override
   void render(Canvas canvas) {
-    final rect = Rect.fromLTWH(0, 0, size.x, size.y);
+    // 1. Clip to the piece's rectangle
+    final rect = Rect.fromLTWH(-size.x / 2, -size.y / 2, size.x, size.y);
     canvas.clipRect(rect);
 
+    // 2. The Window Logic
     final homeRow = homeIndex ~/ 3;
     final homeCol = homeIndex % 3;
-    final homeTopLeftX = homeCol * size.x;
-    final homeTopLeftY = homeRow * size.y;
+    final homeCenterX = homeCol * size.x + size.x / 2;
+    final homeCenterY = homeRow * size.y + size.y / 2;
 
     canvas.save();
-    canvas.translate(-homeTopLeftX, -homeTopLeftY);
+    // Align background's home center with component's center (0,0)
+    canvas.translate(-homeCenterX, -homeCenterY);
     game.background.render(canvas);
     canvas.restore();
 
+    // 3. Border
     final borderPaint = Paint()
       ..color = const Color(0xFF333333)
       ..style = PaintingStyle.stroke

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Image;
 import 'package:flame/game.dart';
 import 'package:squig/features/game/presentation/squig_game.dart';
 
@@ -10,15 +10,24 @@ class GameScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Puzzle: $puzzleId'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: GameWidget(
-        game: SquigGame(puzzleId: puzzleId),
+      backgroundColor: const Color(0xFF121212),
+      body: Stack(
+        children: [
+          // Use fill to ensure GameWidget takes the whole screen
+          Positioned.fill(
+            child: GameWidget(
+              game: SquigGame(puzzleId: puzzleId),
+            ),
+          ),
+          Positioned(
+            top: 40,
+            left: 20,
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ],
       ),
     );
   }

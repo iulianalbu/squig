@@ -10,46 +10,77 @@ class SquigGame extends FlameGame {
   final String puzzleId;
   
   bool isComplete = false;
-  late Vector2 puzzleSize;
+  final Vector2 puzzleSize = Vector2.all(900.0);
   late Vector2 pieceSize;
-  late Vector2 puzzleTopLeft;
   late MovingBackground background;
   
   final List<Vector2> slotPositions = [];
+  final World puzzleWorld = World();
 
   SquigGame({required this.puzzleId});
 
   @override
+  Color backgroundColor() => const Color(0xFF121212);
+
+  @override
   Future<void> onLoad() async {
-    final minSide = min(size.x, size.y);
-    puzzleSize = Vector2(minSide * 0.9, minSide * 0.9);
     pieceSize = puzzleSize / 3;
 
-    background = MovingBackground(puzzleSize: puzzleSize);
+    // 1. Initialize Background (Logical size 900x900)
+    background = MovingBackground(puzzleSize: puzzleSize, seed: puzzleId);
     await background.onLoad();
 
-    final center = size / 2;
-    puzzleTopLeft = center - puzzleSize / 2;
+    // 2. Setup World & Camera
+    // We add our own world and point the built-in camera to it.
+    add(puzzleWorld);
+    camera.world = puzzleWorld;
+    
+    // Configure viewfinder to always center at 0,0 in the world
+    camera.viewfinder.position = Vector2.zero();
+    camera.viewfinder.anchor = Anchor.center;
 
+    // 3. Setup Slot Positions (relative to world center 0,0)
+    final topLeft = -puzzleSize / 2;
     for (int i = 0; i < 9; i++) {
       final row = i ~/ 3;
       final col = i % 3;
-      final pos = puzzleTopLeft + Vector2(col * pieceSize.x + pieceSize.x / 2, row * pieceSize.y + pieceSize.y / 2);
+      final pos = topLeft + Vector2(
+        col * pieceSize.x + pieceSize.x / 2,
+        row * pieceSize.y + pieceSize.y / 2,
+      );
       slotPositions.add(pos);
     }
 
+    // 4. Shuffle and Add Pieces
     final List<int> shuffledSlots = List.generate(9, (index) => index)..shuffle(Random(puzzleId.hashCode));
 
     for (int homeIndex = 0; homeIndex < 9; homeIndex++) {
       final currentSlot = shuffledSlots[homeIndex];
       
-      add(PieceComponent(
+      puzzleWorld.add(PieceComponent(
         homeIndex: homeIndex,
         currentSlot: currentSlot,
         position: slotPositions[currentSlot].clone(),
         size: pieceSize,
       ));
     }
+
+    _updateLayout();
+  }
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    _updateLayout();
+  }
+
+  void _updateLayout() {
+    if (!isLoaded) return;
+    
+    // Fit 900x900 into the screen.
+    // Zoom = Screen pixels / logical world units
+    final minSide = min(size.x, size.y);
+    camera.viewfinder.zoom = minSide / puzzleSize.x;
   }
 
   @override
@@ -61,6 +92,8 @@ class SquigGame extends FlameGame {
   }
 
   void onPieceSlide(PieceComponent piece, SlideDirection direction) {
+    if (puzzleWorld.children.query<PieceComponent>().any((p) => p.isAnimating)) return;
+
     final currentRow = piece.currentSlot ~/ 3;
     final currentCol = piece.currentSlot % 3;
     
@@ -75,11 +108,11 @@ class SquigGame extends FlameGame {
     }
 
     if (targetRow < 0 || targetRow >= 3 || targetCol < 0 || targetCol >= 3) {
-      return; // Out of bounds
+      return; 
     }
 
     final targetSlot = targetRow * 3 + targetCol;
-    final otherPiece = children.query<PieceComponent>().firstWhere((p) => p.currentSlot == targetSlot);
+    final otherPiece = puzzleWorld.children.query<PieceComponent>().firstWhere((p) => p.currentSlot == targetSlot);
     
     final oldSlot = piece.currentSlot;
     final oldPosition = slotPositions[oldSlot].clone();
@@ -92,7 +125,7 @@ class SquigGame extends FlameGame {
   }
 
   void _checkCompletion() {
-    final pieces = children.query<PieceComponent>();
+    final pieces = puzzleWorld.children.query<PieceComponent>();
     if (pieces.every((p) => p.currentSlot == p.homeIndex)) {
       _onPuzzleComplete();
     }
@@ -102,6 +135,7 @@ class SquigGame extends FlameGame {
     if (isComplete) return;
     isComplete = true;
     
+    // Success UI
     add(TextComponent(
       text: 'SOLVED!',
       position: size / 2,

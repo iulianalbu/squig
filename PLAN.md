@@ -8,7 +8,7 @@ todos:
     status: completed
   - id: "phase-2-topological-bg"
     content: "Phase 2: Procedural topological line background generation"
-    status: pending
+    status: completed
   - id: "phase-3-polish"
     content: "Phase 3: Swap animations, win state, shuffle validation"
     status: pending

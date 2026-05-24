@@ -2,53 +2,81 @@ import 'dart:math';
 import 'dart:ui';
 import 'package:fast_noise/fast_noise.dart';
 
+class Attractor {
+  final Offset center;
+  final double strength;
+  final double sigma;
+
+  Attractor({required this.center, required this.strength, required this.sigma});
+
+  double getValue(double x, double y) {
+    final dx = x - center.dx;
+    final dy = y - center.dy;
+    final distSq = dx * dx + dy * dy;
+    return strength * exp(-distSq / (2 * sigma * sigma));
+  }
+}
+
 class TopologicalPattern {
   final double width;
   final double height;
   final String seed;
+  final List<Attractor> attractors = [];
 
   TopologicalPattern({
     required this.width,
     required this.height,
     required this.seed,
-  });
-
-  List<Path> generateLines() {
+  }) {
     final random = Random(seed.hashCode);
-    final noise = FastNoise(
+    final numAttractors = 4 + random.nextInt(3);
+    for (int i = 0; i < numAttractors; i++) {
+      attractors.add(Attractor(
+        center: Offset(random.nextDouble() * width * 2, random.nextDouble() * height * 2),
+        strength: 150.0 + random.nextDouble() * 250.0,
+        sigma: 40.0 + random.nextDouble() * 80.0,
+      ));
+    }
+  }
+
+  Future<Image> createCachedImage(double canvasWidth, double canvasHeight) async {
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    
+    final noise = PerlinNoise(
       seed: seed.hashCode,
-      noiseType: NoiseType.perlin,
-      frequency: 0.01,
-      octaves: 3,
+      frequency: 0.005,
     );
 
-    final List<Path> paths = [];
-    final step = 15.0; // Distance between base lines
+    final bgPaint = Paint()..color = const Color(0xFF121212);
+    canvas.drawRect(Rect.fromLTWH(0, 0, canvasWidth, canvasHeight), bgPaint);
 
-    // We'll generate horizontal-ish lines that are distorted by noise
-    for (double y = -height * 0.5; y < height * 1.5; y += step) {
+    final paint = Paint()
+      ..color = const Color(0xFFE0E0E0)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..isAntiAlias = true;
+
+    final step = 8.0;
+    for (double y = -canvasHeight * 0.2; y < canvasHeight * 1.2; y += step) {
       final path = Path();
       bool first = true;
-
-      for (double x = -width * 0.5; x < width * 1.5; x += 5.0) {
-        // Use noise to displace the Y position
-        // Map noise (-1..1) to a displacement
-        final n = noise.getNoise2(x, y);
-        final displacement = n * 40.0;
-        
-        // Add a "hill" effect by influencing noise with distance from certain points
-        // But for now, simple Perlin distortion
-        
+      for (double x = -canvasWidth * 0.2; x < canvasWidth * 1.2; x += 5.0) {
+        double displacement = noise.getNoise2(x, y) * 25.0;
+        for (final attractor in attractors) {
+          displacement += attractor.getValue(x, y);
+        }
         if (first) {
-          path.moveTo(x, y + displacement);
+          path.moveTo(x, y - displacement);
           first = false;
         } else {
-          path.lineTo(x, y + displacement);
+          path.lineTo(x, y - displacement);
         }
       }
-      paths.add(path);
+      canvas.drawPath(path, paint);
     }
 
-    return paths;
+    final picture = recorder.endRecording();
+    return await picture.toImage(canvasWidth.toInt(), canvasHeight.toInt());
   }
 }
