@@ -1,29 +1,51 @@
 import 'dart:math';
 import 'dart:ui';
+import 'package:squig/domain/models/level_spec.dart';
 
 class SquiggleSegment {
   final Offset p1;
-  final Offset cp1;
-  final Offset mid;
-  final Offset cp2;
+  final Offset? cp1; // Bezier control points for squiggly style
+  final Offset? mid;
+  final Offset? cp2;
   final Offset p2;
+  final EdgeStyle style;
 
   SquiggleSegment({
     required this.p1,
-    required this.cp1,
-    required this.mid,
-    required this.cp2,
+    this.cp1,
+    this.mid,
+    this.cp2,
     required this.p2,
+    required this.style,
   });
 
   void addToPath(Path path, {bool reverse = false}) {
-    if (!reverse) {
-      // Assuming path already moved to p1 or we are appending
-      path.quadraticBezierTo(cp1.dx, cp1.dy, mid.dx, mid.dy);
-      path.quadraticBezierTo(cp2.dx, cp2.dy, p2.dx, p2.dy);
+    if (style == EdgeStyle.straight) {
+      if (!reverse) {
+        path.lineTo(p2.dx, p2.dy);
+      } else {
+        path.lineTo(p1.dx, p1.dy);
+      }
+      return;
+    }
+
+    if (style == EdgeStyle.squiggly && cp1 != null && mid != null && cp2 != null) {
+      if (!reverse) {
+        path.quadraticBezierTo(cp1!.dx, cp1!.dy, mid!.dx, mid!.dy);
+        path.quadraticBezierTo(cp2!.dx, cp2!.dy, p2.dx, p2.dy);
+      } else {
+        path.quadraticBezierTo(cp2!.dx, cp2!.dy, mid!.dx, mid!.dy);
+        path.quadraticBezierTo(cp1!.dx, cp1!.dy, p1.dx, p1.dy);
+      }
     } else {
-      path.quadraticBezierTo(cp2.dx, cp2.dy, mid.dx, mid.dy);
-      path.quadraticBezierTo(cp1.dx, cp1.dy, p1.dx, p1.dy);
+      // Angled or Border
+      if (!reverse) {
+        if (mid != null) path.lineTo(mid!.dx, mid!.dy);
+        path.lineTo(p2.dx, p2.dy);
+      } else {
+        if (mid != null) path.lineTo(mid!.dx, mid!.dy);
+        path.lineTo(p1.dx, p1.dy);
+      }
     }
   }
 }
@@ -34,9 +56,10 @@ class SquiggleGrid {
   final double width;
   final double height;
   final String seed;
+  final EdgeStyle style;
 
-  late List<List<SquiggleSegment>> horizontalSegments; // rows+1 x cols
-  late List<List<SquiggleSegment>> verticalSegments;   // rows x cols+1
+  late List<List<SquiggleSegment>> horizontalSegments;
+  late List<List<SquiggleSegment>> verticalSegments;
 
   SquiggleGrid({
     required this.rows,
@@ -44,6 +67,7 @@ class SquiggleGrid {
     required this.width,
     required this.height,
     required this.seed,
+    required this.style,
   }) {
     _generate();
   }
@@ -67,44 +91,46 @@ class SquiggleGrid {
   }
 
   SquiggleSegment _createSegment(Offset p1, Offset p2, Random random, {required bool horizontal, required bool isBorder}) {
-    final mid = Offset((p1.dx + p2.dx) / 2, (p1.dy + p2.dy) / 2);
-    
-    if (isBorder) {
-      return SquiggleSegment(p1: p1, cp1: p1, mid: mid, cp2: p2, p2: p2);
+    if (isBorder || style == EdgeStyle.straight) {
+      return SquiggleSegment(p1: p1, p2: p2, style: style);
     }
 
+    final mid = Offset((p1.dx + p2.dx) / 2, (p1.dy + p2.dy) / 2);
     final length = (p2 - p1).distance;
     final amplitude = length * 0.15;
     final normal = horizontal ? Offset(0, 1) : Offset(-1, 0);
     final side = random.nextBool() ? 1 : -1;
 
-    final cp1 = Offset(
-      p1.dx + (mid.dx - p1.dx) * 0.5 + normal.dx * amplitude * side * random.nextDouble(),
-      p1.dy + (mid.dy - p1.dy) * 0.5 + normal.dy * amplitude * side * random.nextDouble(),
+    final offsetMid = Offset(
+      mid.dx + normal.dx * amplitude * side,
+      mid.dy + normal.dy * amplitude * side,
     );
 
-    final cp2 = Offset(
-      p2.dx + (mid.dx - p2.dx) * 0.5 + normal.dx * amplitude * side * random.nextDouble(),
-      p2.dy + (mid.dy - p2.dy) * 0.5 + normal.dy * amplitude * side * random.nextDouble(),
-    );
+    if (style == EdgeStyle.squiggly) {
+      final cp1 = Offset(
+        p1.dx + (offsetMid.dx - p1.dx) * 0.5 + normal.dx * amplitude * side * 0.5,
+        p1.dy + (offsetMid.dy - p1.dy) * 0.5 + normal.dy * amplitude * side * 0.5,
+      );
 
-    return SquiggleSegment(p1: p1, cp1: cp1, mid: mid, cp2: cp2, p2: p2);
+      final cp2 = Offset(
+        p2.dx + (offsetMid.dx - p2.dx) * 0.5 + normal.dx * amplitude * side * 0.5,
+        p2.dy + (offsetMid.dy - p2.dy) * 0.5 + normal.dy * amplitude * side * 0.5,
+      );
+
+      return SquiggleSegment(p1: p1, cp1: cp1, mid: offsetMid, cp2: cp2, p2: p2, style: style);
+    } else {
+      return SquiggleSegment(p1: p1, mid: offsetMid, p2: p2, style: style);
+    }
   }
 
   Path getPiecePath(int r, int c) {
     final path = Path();
-    
-    // Start at top-left
     final topLeft = horizontalSegments[r][c].p1;
     path.moveTo(topLeft.dx, topLeft.dy);
 
-    // Top (left to right)
     horizontalSegments[r][c].addToPath(path, reverse: false);
-    // Right (top to bottom)
     verticalSegments[r][c + 1].addToPath(path, reverse: false);
-    // Bottom (right to left)
     horizontalSegments[r + 1][c].addToPath(path, reverse: true);
-    // Left (bottom to top)
     verticalSegments[r][c].addToPath(path, reverse: true);
     
     path.close();

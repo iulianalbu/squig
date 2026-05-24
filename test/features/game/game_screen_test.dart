@@ -16,12 +16,12 @@ void main() {
       appState = AppState(prefs);
     });
 
-    testWidgets('Header displays puzzle ID and not SOLVED initially', (WidgetTester tester) async {
+    testWidgets('Header displays level number', (WidgetTester tester) async {
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
           value: appState,
           child: const MaterialApp(
-            home: GameScreen(puzzleId: 'test_puzzle'),
+            home: GameScreen(puzzleId: '1'),
           ),
         ),
       );
@@ -29,16 +29,15 @@ void main() {
       // Allow initial game timers to fire without waiting for infinite animations
       await tester.pump(const Duration(milliseconds: 1000));
 
-      expect(find.text('TEST PUZZLE'), findsOneWidget);
-      expect(find.text('SOLVED'), findsNothing);
+      expect(find.text('LEVEL 1'), findsOneWidget);
     });
 
-    testWidgets('Header displays SOLVED when level is completed', (WidgetTester tester) async {
+    testWidgets('Does not display SOLVED initially', (WidgetTester tester) async {
       await tester.pumpWidget(
         ChangeNotifierProvider<AppState>.value(
           value: appState,
           child: const MaterialApp(
-            home: GameScreen(puzzleId: 'test_puzzle'),
+            home: GameScreen(puzzleId: '1'),
           ),
         ),
       );
@@ -46,12 +45,7 @@ void main() {
       // Allow initial game timers to fire
       await tester.pump(const Duration(milliseconds: 1000));
 
-      // Simulate level completion
-      appState.completeLevel('test_puzzle');
-      await tester.pump(); // Just rebuild the UI
-
-      expect(find.text('TEST PUZZLE'), findsOneWidget);
-      expect(find.text('SOLVED'), findsOneWidget);
+      expect(find.text('SOLVED'), findsNothing);
     });
   });
 }

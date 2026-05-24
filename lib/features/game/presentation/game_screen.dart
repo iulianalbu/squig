@@ -2,10 +2,23 @@ import 'package:flutter/material.dart' hide Image;
 import 'package:flame/game.dart';
 import 'package:squig/features/game/presentation/squig_game.dart';
 
-class GameScreen extends StatelessWidget {
+class GameScreen extends StatefulWidget {
   final String puzzleId;
 
   const GameScreen({super.key, required this.puzzleId});
+
+  @override
+  State<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends State<GameScreen> {
+  late SquigGame _game;
+
+  @override
+  void initState() {
+    super.initState();
+    _game = SquigGame(puzzleId: widget.puzzleId);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +38,7 @@ class GameScreen extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    puzzleId.toUpperCase().replaceAll('_', ' '),
+                    'LEVEL ${widget.puzzleId}',
                     style: const TextStyle(
                       color: Colors.white70,
                       fontWeight: FontWeight.bold,
@@ -33,7 +46,17 @@ class GameScreen extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  const SizedBox(width: 48),
+                  TextButton.icon(
+                    onPressed: () {
+                      _game.triggerHint();
+                      setState(() {}); // Rebuild to update hints remaining if shown
+                    },
+                    icon: const Icon(Icons.lightbulb, color: Colors.cyanAccent, size: 20),
+                    label: Text(
+                      'HINT (${_game.hintsRemaining})',
+                      style: const TextStyle(color: Colors.cyanAccent, fontSize: 12),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -44,9 +67,9 @@ class GameScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: AspectRatio(
-                    aspectRatio: 1.0,
+                    aspectRatio: SquigGame.logicalSize / (SquigGame.logicalSize + SquigGame.hudSpace),
                     child: GameWidget(
-                      game: SquigGame(puzzleId: puzzleId),
+                      game: _game,
                     ),
                   ),
                 ),

@@ -36,90 +36,56 @@ class HomeScreen extends StatelessWidget {
                   crossAxisSpacing: 16,
                   mainAxisSpacing: 16,
                 ),
-                itemCount: 12, // For now, 12 levels
+                itemCount: 30, // Show 30 levels for now
                 itemBuilder: (context, index) {
-                  final levelId = 'level_${index + 1}';
-                  final isCompleted = appState.isLevelCompleted(levelId);
+                  final levelNumber = index + 1;
+                  final isUnlocked = appState.isLevelUnlocked(levelNumber);
+                  final isCompleted = appState.isLevelCompleted(levelNumber);
                   
                   return InkWell(
-                    onTap: () => context.push('/game/$levelId'),
+                    onTap: isUnlocked ? () => context.push('/game/$levelNumber') : null,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: isCompleted ? Colors.cyanAccent.withValues(alpha: 0.2) : Colors.white10,
+                        color: isCompleted 
+                            ? Colors.cyanAccent.withValues(alpha: 0.15) 
+                            : isUnlocked 
+                                ? Colors.white.withValues(alpha: 0.05)
+                                : Colors.black26,
                         border: Border.all(
-                          color: isCompleted ? Colors.cyanAccent : Colors.white24,
+                          color: isCompleted 
+                              ? Colors.cyanAccent 
+                              : isUnlocked 
+                                  ? Colors.white38 
+                                  : Colors.white10,
                           width: 2,
                         ),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Center(
-                        child: Text(
-                          '${index + 1}',
-                          style: TextStyle(
-                            color: isCompleted ? Colors.cyanAccent : Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Text(
+                            '$levelNumber',
+                            style: TextStyle(
+                              color: isUnlocked ? Colors.white : Colors.white24,
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
+                          if (!isUnlocked)
+                            const Icon(Icons.lock, color: Colors.white12, size: 20),
+                          if (isCompleted)
+                            const Positioned(
+                              top: 4,
+                              right: 4,
+                              child: Icon(Icons.check_circle, color: Colors.cyanAccent, size: 16),
+                            ),
+                        ],
                       ),
                     ),
                   );
                 },
               ),
-            ),
-            const Divider(color: Colors.white12, height: 48),
-            const Text(
-              'SETTINGS',
-              style: TextStyle(color: Colors.white70, letterSpacing: 2, fontSize: 12),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                const Icon(Icons.speed, color: Colors.white54, size: 20),
-                const SizedBox(width: 16),
-                const Text('Speed', style: TextStyle(color: Colors.white, fontSize: 12)),
-                Expanded(
-                  child: Slider(
-                    value: appState.backgroundSpeed,
-                    min: 0.5,
-                    max: 3.0,
-                    onChanged: (v) => appState.backgroundSpeed = v,
-                    activeColor: Colors.cyanAccent,
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              children: [
-                const Icon(Icons.density_medium, color: Colors.white54, size: 20),
-                const SizedBox(width: 16),
-                const Text('Density', style: TextStyle(color: Colors.white, fontSize: 12)),
-                Expanded(
-                  child: Slider(
-                    value: appState.lineDensity,
-                    min: 0.5,
-                    max: 3.0,
-                    onChanged: (v) => appState.lineDensity = v,
-                    activeColor: Colors.cyanAccent,
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              children: [
-                const Icon(Icons.waves, color: Colors.white54, size: 20),
-                const SizedBox(width: 16),
-                const Text('Distort', style: TextStyle(color: Colors.white, fontSize: 12)),
-                Expanded(
-                  child: Slider(
-                    value: appState.distortion,
-                    min: 0.5,
-                    max: 3.0,
-                    onChanged: (v) => appState.distortion = v,
-                    activeColor: Colors.cyanAccent,
-                  ),
-                ),
-              ],
             ),
           ],
         ),

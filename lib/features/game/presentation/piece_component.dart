@@ -2,14 +2,17 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/effects.dart';
-import 'package:flutter/material.dart' show Curves;
+import 'package:flutter/material.dart' show Curves, TextStyle, Colors, FontWeight;
 import 'package:squig/features/game/presentation/squig_game.dart';
 
 enum SlideDirection { up, down, left, right }
 
 class PieceComponent extends PositionComponent with DragCallbacks, HasGameReference<SquigGame> {
-  final int homeIndex; // The slot this piece belongs to (0-8)
-  int currentSlot;    // The slot this piece is currently sitting in
+  final int homeIndex; 
+  final int rows;
+  final int cols;
+  int currentSlot;    
+  final Path clipPath;
   
   bool _isAnimating = false;
   bool get isAnimating => _isAnimating;
@@ -20,17 +23,19 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
   PieceComponent({
     required this.homeIndex,
     required this.currentSlot,
+    required this.rows,
+    required this.cols,
     required super.position,
     required super.size,
+    required this.clipPath,
   }) : super(anchor: Anchor.topLeft);
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
-    if (game.isComplete || _isAnimating) return;
+    if (game.isComplete || game.isFailed || _isAnimating) return;
     
     _dragDelta += event.localDelta;
 
-    // Detect direction and trigger slide
     if (_dragDelta.x.abs() > _swapThreshold) {
       final direction = _dragDelta.x > 0 ? SlideDirection.right : SlideDirection.left;
       _attemptSlide(direction);
@@ -58,7 +63,7 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
     
     add(MoveToEffect(
       targetPosition,
-      EffectController(duration: 0.25, curve: Curves.easeInOutCubic),
+      EffectController(duration: 0.2, curve: Curves.easeOutCubic),
       onComplete: () {
         _isAnimating = false;
       },
@@ -67,11 +72,10 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
 
   @override
   void render(Canvas canvas) {
-    final rect = Rect.fromLTWH(0, 0, size.x, size.y);
-    canvas.clipRect(rect);
+    canvas.clipPath(clipPath);
 
-    final homeRow = homeIndex ~/ 3;
-    final homeCol = homeIndex % 3;
+    final homeRow = homeIndex ~/ cols;
+    final homeCol = homeIndex % cols;
     final homeTopLeftX = homeCol * size.x;
     final homeTopLeftY = homeRow * size.y;
 
@@ -80,11 +84,34 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
     game.background.render(canvas);
     canvas.restore();
 
-    // Subtle dark border for puzzle structure
+    // Subtle dark border following the clip path
     final borderPaint = Paint()
       ..color = const Color(0xFF333333)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-    canvas.drawRect(rect, borderPaint);
+      ..strokeWidth = 2.0;
+    
+    // If piece is in correct spot and hints are on, show a green border
+    if (game.showHints && currentSlot == homeIndex) {
+      borderPaint.color = Colors.greenAccent;
+      borderPaint.strokeWidth = 4.0;
+    }
+    
+    canvas.drawPath(clipPath, borderPaint);
+
+    // Render piece index if hints are active
+    if (game.showHints) {
+      final textStyle = TextStyle(
+        color: currentSlot == homeIndex ? Colors.greenAccent : Colors.white70,
+        fontSize: 40,
+        fontWeight: FontWeight.bold,
+      );
+      final textPainter = TextPaint(style: textStyle);
+      textPainter.render(
+        canvas, 
+        '${homeIndex + 1}', 
+        Vector2(size.x / 2, size.y / 2),
+        anchor: Anchor.center,
+      );
+    }
   }
 }

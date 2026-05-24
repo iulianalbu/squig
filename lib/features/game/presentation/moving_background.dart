@@ -1,22 +1,23 @@
+import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flame/components.dart';
-import 'package:squig/domain/models/app_state.dart';
+import 'package:squig/domain/models/level_spec.dart';
 import 'package:squig/features/generation/domain/topological_pattern.dart';
 
 class MovingBackground extends Component {
   final Vector2 puzzleSize;
-  final String seed;
-  final AppState appState;
+  final LevelSpec levelSpec;
   late TopologicalPattern pattern;
   
   Image? _cachedImage;
-  Offset offset = Offset.zero;
-  final Offset velocity = const Offset(15, 10);
+  ImageShader? _shader;
+  
+  double _time = 0;
+  static const double _speed = 20.0; // Slow constant speed
 
   MovingBackground({
     required this.puzzleSize, 
-    required this.seed,
-    required this.appState,
+    required this.levelSpec,
   });
 
   @override
@@ -24,36 +25,47 @@ class MovingBackground extends Component {
     pattern = TopologicalPattern(
       width: puzzleSize.x,
       height: puzzleSize.y,
-      seed: seed,
+      seed: levelSpec.seed,
     );
     
-    // Use the explicitly passed appState to avoid late game-reference lookups
+    // Generate a smaller tileable pattern
     _cachedImage = await pattern.createCachedImage(
-      puzzleSize.x * 2, 
-      puzzleSize.y * 2,
-      density: appState.lineDensity,
-      distortion: appState.distortion,
+      puzzleSize.x, 
+      puzzleSize.y,
+      density: levelSpec.lineDensity,
+      distortion: levelSpec.distortion,
+    );
+
+    _shader = ImageShader(
+      _cachedImage!,
+      TileMode.mirror, // This ensures seamless looping
+      TileMode.mirror,
+      Float64List.fromList(Matrix4.identity().storage),
     );
   }
 
   @override
   void update(double dt) {
-    // Also use the passed appState for the speed multiplier
-    offset += velocity * (dt * appState.backgroundSpeed);
+    _time += dt * _speed;
     
-    if (offset.dx > puzzleSize.x) offset = Offset(offset.dx - puzzleSize.x, offset.dy);
-    if (offset.dy > puzzleSize.y) offset = Offset(offset.dx, offset.dy - puzzleSize.y);
+    // Update shader matrix for movement
+    final matrix = Matrix4.identity();
+    matrix.setTranslationRaw(_time, _time * 0.5, 0.0);
+    
+    _shader = ImageShader(
+      _cachedImage!,
+      TileMode.mirror,
+      TileMode.mirror,
+      Float64List.fromList(matrix.storage),
+    );
   }
 
   @override
   void render(Canvas canvas) {
-    if (_cachedImage == null) return;
+    if (_shader == null) return;
 
-    canvas.drawImageRect(
-      _cachedImage!,
-      Rect.fromLTWH(offset.dx, offset.dy, puzzleSize.x, puzzleSize.y),
-      Rect.fromLTWH(0, 0, puzzleSize.x, puzzleSize.y),
-      Paint(),
-    );
+    final paint = Paint()..shader = _shader;
+    // Draw over the entire puzzle area
+    canvas.drawRect(Rect.fromLTWH(0, 0, puzzleSize.x, puzzleSize.y), paint);
   }
 }
