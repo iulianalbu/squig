@@ -35,19 +35,21 @@ class HomeScreen extends StatelessWidget {
                   crossAxisCount: 3,
                   crossAxisSpacing: 16,
                   mainAxisSpacing: 16,
+                  childAspectRatio: 0.85,
                 ),
-                itemCount: 30, // Show 30 levels for now
+                itemCount: 30, 
                 itemBuilder: (context, index) {
                   final levelNumber = index + 1;
                   final isUnlocked = appState.isLevelUnlocked(levelNumber);
                   final isCompleted = appState.isLevelCompleted(levelNumber);
+                  final result = appState.getResult(levelNumber);
                   
                   return InkWell(
                     onTap: isUnlocked ? () => context.push('/game/$levelNumber') : null,
                     child: Container(
                       decoration: BoxDecoration(
                         color: isCompleted 
-                            ? Colors.cyanAccent.withValues(alpha: 0.15) 
+                            ? Colors.cyanAccent.withValues(alpha: 0.05) 
                             : isUnlocked 
                                 ? Colors.white.withValues(alpha: 0.05)
                                 : Colors.black26,
@@ -61,25 +63,39 @@ class HomeScreen extends StatelessWidget {
                         ),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Stack(
-                        alignment: Alignment.center,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
+                          const SizedBox(height: 8),
                           Text(
                             '$levelNumber',
                             style: TextStyle(
                               color: isUnlocked ? Colors.white : Colors.white24,
-                              fontSize: 24,
+                              fontSize: 28,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (!isUnlocked)
-                            const Icon(Icons.lock, color: Colors.white12, size: 20),
-                          if (isCompleted)
-                            const Positioned(
-                              top: 4,
-                              right: 4,
-                              child: Icon(Icons.check_circle, color: Colors.cyanAccent, size: 16),
+                          const SizedBox(height: 4),
+                          // Star bar
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(3, (starIndex) {
+                              final hasStar = result != null && result.stars > starIndex;
+                              return Icon(
+                                Icons.star,
+                                size: 14,
+                                color: hasStar ? Colors.amberAccent : Colors.white10,
+                              );
+                            }),
+                          ),
+                          const SizedBox(height: 4),
+                          if (isCompleted && result != null)
+                            Text(
+                              'Best: ${result.bestMoves}',
+                              style: const TextStyle(color: Colors.white54, fontSize: 10),
                             ),
+                          if (!isUnlocked)
+                            const Icon(Icons.lock, color: Colors.white12, size: 16),
                         ],
                       ),
                     ),

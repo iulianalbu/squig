@@ -39,7 +39,14 @@ class TopologicalPattern {
     }
   }
 
-  Future<Image> createCachedImage(double canvasWidth, double canvasHeight, {double density = 1.0, double distortion = 1.0}) async {
+  Future<Image> createCachedImage(
+    double canvasWidth, 
+    double canvasHeight, {
+    double density = 1.0, 
+    double distortion = 1.0,
+    required Color backgroundColor,
+    required Color lineColor,
+  }) async {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
     final random = Random(seed.hashCode);
@@ -49,11 +56,11 @@ class TopologicalPattern {
       frequency: 0.005 * (1.0 + distortion * 0.2),
     );
 
-    final bgPaint = Paint()..color = const Color(0xFF121212);
+    final bgPaint = Paint()..color = backgroundColor;
     canvas.drawRect(Rect.fromLTWH(0, 0, canvasWidth, canvasHeight), bgPaint);
 
     final paint = Paint()
-      ..color = const Color(0xFFE0E0E0).withValues(alpha: 0.8)
+      ..color = lineColor.withValues(alpha: 0.8)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
       ..isAntiAlias = true;
@@ -62,21 +69,15 @@ class TopologicalPattern {
     for (double y = -canvasHeight * 0.5; y < canvasHeight * 1.5; y += step) {
       final path = Path();
       bool first = true;
-      
-      // Jitter factor increases with distortion
       final jitterMagnitude = 5.0 * distortion;
 
       for (double x = -canvasWidth * 0.5; x < canvasWidth * 1.5; x += 10.0) {
-        // Base smooth topological displacement
         double displacement = noise.getNoise2(x, y) * 40.0 * distortion;
         for (final attractor in attractors) {
           displacement += attractor.getValue(x, y) * distortion;
         }
 
-        // RANDOM ELEMENT: High-frequency jitter
-        // This adds a "sketchy" or "electric" feel to the lines
         final jitter = (random.nextDouble() - 0.5) * jitterMagnitude;
-        
         final finalY = y - displacement + jitter;
 
         if (first) {

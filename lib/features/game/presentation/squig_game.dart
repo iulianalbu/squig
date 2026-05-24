@@ -12,6 +12,7 @@ import 'package:squig/features/game/presentation/piece_component.dart';
 import 'package:squig/features/game/presentation/moving_background.dart';
 import 'package:squig/features/generation/application/level_engine.dart';
 import 'package:squig/features/generation/domain/squiggle_grid.dart';
+import 'package:squig/core/utils/audio_service.dart';
 
 class SquigGame extends FlameGame {
   final String puzzleId;
@@ -23,9 +24,9 @@ class SquigGame extends FlameGame {
   
   bool isComplete = false;
   bool isFailed = false;
+  bool isShuffling = true;
   int movesUsed = 0;
   
-  // Hint system
   bool showHints = false;
   int hintsRemaining = 3;
 
@@ -44,7 +45,7 @@ class SquigGame extends FlameGame {
   }
 
   @override
-  Color backgroundColor() => const Color(0xFF121212);
+  Color backgroundColor() => levelSpec.theme.backgroundColor;
 
   @override
   Future<void> onLoad() async {
@@ -66,6 +67,25 @@ class SquigGame extends FlameGame {
     );
     await background.onLoad();
 
+    _setupPuzzle();
+  }
+
+  void _setupPuzzle() {
+    isShuffling = true;
+    movesUsed = 0;
+    isComplete = false;
+    isFailed = false;
+    puzzleWorld.removeAll(puzzleWorld.children.query<PieceComponent>());
+    
+    if (slotPositions.isEmpty) {
+      final totalPieces = levelSpec.rows * levelSpec.cols;
+      for (int i = 0; i < totalPieces; i++) {
+        final row = i ~/ levelSpec.cols;
+        final col = i % levelSpec.cols;
+        slotPositions.add(Vector2(col * pieceSize.x, row * pieceSize.y));
+      }
+    }
+
     grid = SquiggleGrid(
       rows: levelSpec.rows,
       cols: levelSpec.cols,
@@ -76,66 +96,90 @@ class SquigGame extends FlameGame {
     );
 
     final totalPieces = levelSpec.rows * levelSpec.cols;
-    for (int i = 0; i < totalPieces; i++) {
-      final row = i ~/ levelSpec.cols;
-      final col = i % levelSpec.cols;
-      final pos = Vector2(
-        col * pieceSize.x,
-        row * pieceSize.y,
-      );
-      slotPositions.add(pos);
-    }
+    final List<int> shuffledSlots = List.generate(totalPieces, (index) => index)..shuffle(Random());
 
-    final List<int> shuffledSlots = List.generate(totalPieces, (index) => index)..shuffle(Random(levelSpec.seed.hashCode));
-
+    // 1. FLY-IN ANIMATION
     for (int homeIndex = 0; homeIndex < totalPieces; homeIndex++) {
       final row = homeIndex ~/ levelSpec.cols;
       final col = homeIndex % levelSpec.cols;
       final localPath = grid.getPiecePath(row, col).shift(Offset(-col * pieceSize.x, -row * pieceSize.y));
-      final currentSlot = shuffledSlots[homeIndex];
       
       final piece = PieceComponent(
         homeIndex: homeIndex,
         currentSlot: homeIndex,
-        position: slotPositions[homeIndex].clone(),
+        position: Vector2(puzzleSize.x / 2, puzzleSize.y / 2),
         size: pieceSize,
         clipPath: localPath,
         rows: levelSpec.rows,
         cols: levelSpec.cols,
-      );
+      )..scale = Vector2.zero();
+      
       puzzleWorld.add(piece);
       
-      Future.delayed(Duration(milliseconds: 500 + homeIndex * 50), () {
-        if (!isRemoved) {
-          piece.slideTo(slotPositions[currentSlot], currentSlot);
-        }
-      });
+      piece.add(SequenceEffect([
+        ScaleEffect.to(Vector2.all(1.0), EffectController(duration: 0.6, curve: Curves.elasticOut, startDelay: homeIndex * 0.05)),
+        MoveToEffect(slotPositions[homeIndex], EffectController(duration: 0.4, curve: Curves.easeOutCubic)),
+      ], onComplete: () {
+        // Play fly-in sound for each piece
+        _safePlayAudio(AudioService.playFlyIn);
+      }));
     }
 
-    movesText = TextComponent(
-      text: 'Moves: 0 / ${levelSpec.maxMoves}',
-      position: Vector2(puzzleSize.x / 2, puzzleSize.y + 75),
-      anchor: Anchor.center,
-      textRenderer: TextPaint(
-        style: const TextStyle(
-          color: Colors.white70,
-          fontSize: 32,
-          fontWeight: FontWeight.w300,
-          letterSpacing: 2,
+    // 2. SHUFFLE ANIMATION (after fly-in)
+    Future.delayed(Duration(milliseconds: 1000 + totalPieces * 50), () {
+      if (!isRemoved) {
+        final pieces = puzzleWorld.children.query<PieceComponent>();
+        for (var piece in pieces) {
+          final targetSlot = shuffledSlots[piece.homeIndex];
+          piece.slideTo(slotPositions[targetSlot], targetSlot);
+        }
+        isShuffling = false;
+        HapticFeedback.heavyImpact();
+        _safePlayAudio(AudioService.playShuffleThud);
+      }
+    });
+
+    if (children.query<TextComponent>().isEmpty) {
+      movesText = TextComponent(
+        text: 'Moves: 0 / ${levelSpec.maxMoves}',
+        position: Vector2(puzzleSize.x / 2, puzzleSize.y + 75),
+        anchor: Anchor.center,
+        textRenderer: TextPaint(
+          style: TextStyle(
+            color: levelSpec.theme.lineColor.withValues(alpha: 0.7),
+            fontSize: 32,
+            fontWeight: FontWeight.w300,
+            letterSpacing: 2,
+          ),
         ),
-      ),
-    );
-    puzzleWorld.add(movesText);
+      );
+      puzzleWorld.add(movesText);
+    } else {
+      movesText.text = 'Moves: 0 / ${levelSpec.maxMoves}';
+    }
+  }
+
+  void _safePlayAudio(Function playFunction) {
+    try {
+      playFunction();
+    } catch (_) {
+      // Ignore if files aren't present yet
+    }
+  }
+
+  void retry() {
+    overlays.remove('Solved');
+    overlays.remove('Failed');
+    _setupPuzzle();
   }
 
   void triggerHint() {
-    if (isComplete || isFailed || showHints || hintsRemaining <= 0) return;
+    if (isComplete || isFailed || isShuffling || showHints || hintsRemaining <= 0) return;
     
     showHints = true;
     hintsRemaining--;
     HapticFeedback.mediumImpact();
     
-    // Auto-disable hint after 3 seconds
     Future.delayed(const Duration(seconds: 3), () {
       showHints = false;
     });
@@ -150,7 +194,7 @@ class SquigGame extends FlameGame {
   }
 
   void onPieceSlide(PieceComponent piece, SlideDirection direction) {
-    if (isComplete || isFailed || puzzleWorld.children.query<PieceComponent>().any((p) => p.isAnimating)) return;
+    if (isComplete || isFailed || isShuffling || puzzleWorld.children.query<PieceComponent>().any((p) => p.isAnimating)) return;
 
     final currentRow = piece.currentSlot ~/ levelSpec.cols;
     final currentCol = piece.currentSlot % levelSpec.cols;
@@ -183,6 +227,7 @@ class SquigGame extends FlameGame {
     movesText.text = 'Moves: $movesUsed / ${levelSpec.maxMoves}';
     
     HapticFeedback.lightImpact();
+    _safePlayAudio(AudioService.playSlide);
 
     _checkCompletion();
     
@@ -202,49 +247,27 @@ class SquigGame extends FlameGame {
     if (isComplete) return;
     isComplete = true;
 
-    buildContext!.read<AppState>().completeLevel(levelNumber);
-    
-    final solvedText = TextComponent(
-      text: 'LEVEL $levelNumber SOLVED!',
-      position: puzzleSize / 2,
-      anchor: Anchor.center,
-      textRenderer: TextPaint(
-        style: const TextStyle(
-          color: Color(0xFF00FFCC),
-          fontSize: 64,
-          fontWeight: FontWeight.bold,
-          shadows: [
-            Shadow(color: Color(0xFF000000), offset: Offset(2, 2), blurRadius: 4),
-          ],
-        ),
-      ),
-    )..priority = 200;
+    int stars = 1;
+    if (movesUsed <= levelSpec.maxMoves * 0.5) {
+      stars = 3;
+    } else if (movesUsed <= levelSpec.maxMoves * 0.8) {
+      stars = 2;
+    }
 
-    puzzleWorld.add(solvedText);
+    buildContext!.read<AppState>().completeLevel(levelNumber, movesUsed, stars);
     
-    solvedText.add(ScaleEffect.to(
-      Vector2.all(1.1),
-      EffectController(duration: 0.5, alternate: true, infinite: true, curve: Curves.easeInOut),
-    ));
+    overlays.add('Solved');
+    _safePlayAudio(AudioService.playVictory);
+
+    final pieces = puzzleWorld.children.query<PieceComponent>();
+    for (var piece in pieces) {
+      piece.add(ScaleEffect.to(Vector2.all(1.05), EffectController(duration: 0.3, alternate: true, repeatCount: 1)));
+    }
   }
 
   void _onLevelFailed() {
     if (isFailed || isComplete) return;
     isFailed = true;
-
-    final failedText = TextComponent(
-      text: 'OUT OF MOVES',
-      position: puzzleSize / 2,
-      anchor: Anchor.center,
-      textRenderer: TextPaint(
-        style: const TextStyle(
-          color: Colors.redAccent,
-          fontSize: 64,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    )..priority = 200;
-
-    puzzleWorld.add(failedText);
+    overlays.add('Failed');
   }
 }

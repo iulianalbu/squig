@@ -1,6 +1,20 @@
+import 'dart:ui';
 import 'package:equatable/equatable.dart';
 
 enum EdgeStyle { squiggly, angled, straight }
+
+class SquigTheme extends Equatable {
+  final Color backgroundColor;
+  final Color lineColor;
+
+  const SquigTheme({
+    required this.backgroundColor,
+    required this.lineColor,
+  });
+
+  @override
+  List<Object?> get props => [backgroundColor, lineColor];
+}
 
 class LevelSpec extends Equatable {
   final int levelNumber;
@@ -10,6 +24,7 @@ class LevelSpec extends Equatable {
   final double distortion;
   final double lineDensity;
   final EdgeStyle edgeStyle;
+  final SquigTheme theme;
   final String seed;
 
   const LevelSpec({
@@ -20,6 +35,7 @@ class LevelSpec extends Equatable {
     required this.distortion,
     required this.lineDensity,
     required this.edgeStyle,
+    required this.theme,
     required this.seed,
   });
 
@@ -32,6 +48,7 @@ class LevelSpec extends Equatable {
         distortion,
         lineDensity,
         edgeStyle,
+        theme,
         seed,
       ];
 }

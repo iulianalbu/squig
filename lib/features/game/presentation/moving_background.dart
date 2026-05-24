@@ -13,7 +13,7 @@ class MovingBackground extends Component {
   ImageShader? _shader;
   
   double _time = 0;
-  static const double _speed = 20.0; // Slow constant speed
+  static const double _speed = 20.0;
 
   MovingBackground({
     required this.puzzleSize, 
@@ -28,17 +28,18 @@ class MovingBackground extends Component {
       seed: levelSpec.seed,
     );
     
-    // Generate a smaller tileable pattern
     _cachedImage = await pattern.createCachedImage(
       puzzleSize.x, 
       puzzleSize.y,
       density: levelSpec.lineDensity,
       distortion: levelSpec.distortion,
+      backgroundColor: levelSpec.theme.backgroundColor,
+      lineColor: levelSpec.theme.lineColor,
     );
 
     _shader = ImageShader(
       _cachedImage!,
-      TileMode.mirror, // This ensures seamless looping
+      TileMode.mirror,
       TileMode.mirror,
       Float64List.fromList(Matrix4.identity().storage),
     );
@@ -48,7 +49,6 @@ class MovingBackground extends Component {
   void update(double dt) {
     _time += dt * _speed;
     
-    // Update shader matrix for movement
     final matrix = Matrix4.identity();
     matrix.setTranslationRaw(_time, _time * 0.5, 0.0);
     
@@ -65,7 +65,6 @@ class MovingBackground extends Component {
     if (_shader == null) return;
 
     final paint = Paint()..shader = _shader;
-    // Draw over the entire puzzle area
     canvas.drawRect(Rect.fromLTWH(0, 0, puzzleSize.x, puzzleSize.y), paint);
   }
 }
