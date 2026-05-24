@@ -33,7 +33,7 @@ class GameScreen extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  const SizedBox(width: 48), // Balancing spacer for the back button
+                  const SizedBox(width: 48),
                 ],
               ),
             ),
@@ -44,18 +44,9 @@ class GameScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: AspectRatio(
-                    aspectRatio: 1.0, // Force a perfect square
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        return Container(
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.white10, width: 1),
-                          ),
-                          child: GameWidget(
-                            game: SquigGame(puzzleId: puzzleId),
-                          ),
-                        );
-                      },
+                    aspectRatio: 1.0,
+                    child: GameWidget(
+                      game: SquigGame(puzzleId: puzzleId),
                     ),
                   ),
                 ),

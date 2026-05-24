@@ -22,7 +22,7 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
     required this.currentSlot,
     required super.position,
     required super.size,
-  }) : super(anchor: Anchor.center);
+  }) : super(anchor: Anchor.topLeft);
 
   @override
   void onDragUpdate(DragUpdateEvent event) {
@@ -67,23 +67,20 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
 
   @override
   void render(Canvas canvas) {
-    // 1. Clip to the piece's rectangle
-    final rect = Rect.fromLTWH(-size.x / 2, -size.y / 2, size.x, size.y);
+    final rect = Rect.fromLTWH(0, 0, size.x, size.y);
     canvas.clipRect(rect);
 
-    // 2. The Window Logic
     final homeRow = homeIndex ~/ 3;
     final homeCol = homeIndex % 3;
-    final homeCenterX = homeCol * size.x + size.x / 2;
-    final homeCenterY = homeRow * size.y + size.y / 2;
+    final homeTopLeftX = homeCol * size.x;
+    final homeTopLeftY = homeRow * size.y;
 
     canvas.save();
-    // Align background's home center with component's center (0,0)
-    canvas.translate(-homeCenterX, -homeCenterY);
+    canvas.translate(-homeTopLeftX, -homeTopLeftY);
     game.background.render(canvas);
     canvas.restore();
 
-    // 3. Border
+    // Subtle dark border for puzzle structure
     final borderPaint = Paint()
       ..color = const Color(0xFF333333)
       ..style = PaintingStyle.stroke

@@ -39,13 +39,13 @@ class TopologicalPattern {
     }
   }
 
-  Future<Image> createCachedImage(double canvasWidth, double canvasHeight) async {
+  Future<Image> createCachedImage(double canvasWidth, double canvasHeight, {double density = 1.0, double distortion = 1.0}) async {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
     
     final noise = PerlinNoise(
       seed: seed.hashCode,
-      frequency: 0.005,
+      frequency: 0.005 * distortion,
     );
 
     final bgPaint = Paint()..color = const Color(0xFF121212);
@@ -57,14 +57,14 @@ class TopologicalPattern {
       ..strokeWidth = 1.2
       ..isAntiAlias = true;
 
-    final step = 8.0;
+    final step = 8.0 / density;
     for (double y = -canvasHeight * 0.2; y < canvasHeight * 1.2; y += step) {
       final path = Path();
       bool first = true;
       for (double x = -canvasWidth * 0.2; x < canvasWidth * 1.2; x += 5.0) {
-        double displacement = noise.getNoise2(x, y) * 25.0;
+        double displacement = noise.getNoise2(x, y) * 25.0 * distortion;
         for (final attractor in attractors) {
-          displacement += attractor.getValue(x, y);
+          displacement += attractor.getValue(x, y) * distortion;
         }
         if (first) {
           path.moveTo(x, y - displacement);

@@ -1,17 +1,23 @@
 import 'dart:ui';
 import 'package:flame/components.dart';
+import 'package:squig/domain/models/app_state.dart';
 import 'package:squig/features/generation/domain/topological_pattern.dart';
 
 class MovingBackground extends Component {
   final Vector2 puzzleSize;
   final String seed;
+  final AppState appState;
   late TopologicalPattern pattern;
   
   Image? _cachedImage;
   Offset offset = Offset.zero;
   final Offset velocity = const Offset(15, 10);
 
-  MovingBackground({required this.puzzleSize, required this.seed});
+  MovingBackground({
+    required this.puzzleSize, 
+    required this.seed,
+    required this.appState,
+  });
 
   @override
   Future<void> onLoad() async {
@@ -21,15 +27,20 @@ class MovingBackground extends Component {
       seed: seed,
     );
     
-    // Cache a larger area to allow seamless panning
-    _cachedImage = await pattern.createCachedImage(puzzleSize.x * 2, puzzleSize.y * 2);
+    // Use the explicitly passed appState to avoid late game-reference lookups
+    _cachedImage = await pattern.createCachedImage(
+      puzzleSize.x * 2, 
+      puzzleSize.y * 2,
+      density: appState.lineDensity,
+      distortion: appState.distortion,
+    );
   }
 
   @override
   void update(double dt) {
-    offset += velocity * dt;
+    // Also use the passed appState for the speed multiplier
+    offset += velocity * (dt * appState.backgroundSpeed);
     
-    // Wrap offset based on the cached image size
     if (offset.dx > puzzleSize.x) offset = Offset(offset.dx - puzzleSize.x, offset.dy);
     if (offset.dy > puzzleSize.y) offset = Offset(offset.dx, offset.dy - puzzleSize.y);
   }
@@ -38,7 +49,6 @@ class MovingBackground extends Component {
   void render(Canvas canvas) {
     if (_cachedImage == null) return;
 
-    // Draw the sub-rectangle of the cached image
     canvas.drawImageRect(
       _cachedImage!,
       Rect.fromLTWH(offset.dx, offset.dy, puzzleSize.x, puzzleSize.y),

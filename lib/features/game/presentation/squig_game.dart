@@ -12,12 +12,15 @@ import 'package:squig/features/game/presentation/moving_background.dart';
 class SquigGame extends FlameGame {
   final String puzzleId;
   
+  static const double logicalSize = 900.0;
+  
   bool isComplete = false;
-  late Vector2 puzzleSize;
+  final Vector2 puzzleSize = Vector2.all(logicalSize);
   late Vector2 pieceSize;
   late MovingBackground background;
   
   final List<Vector2> slotPositions = [];
+  final World puzzleWorld = World();
 
   SquigGame({required this.puzzleId});
 
@@ -26,29 +29,36 @@ class SquigGame extends FlameGame {
 
   @override
   Future<void> onLoad() async {
-    // Force Flame to use top-left as (0,0) to match the Flutter container
+    camera = CameraComponent.withFixedResolution(
+      width: logicalSize,
+      height: logicalSize,
+      world: puzzleWorld,
+    );
+    camera.viewfinder.position = Vector2.zero();
     camera.viewfinder.anchor = Anchor.topLeft;
+    add(camera);
+    add(puzzleWorld);
 
-    // 1. Game size is already a perfect square due to GameScreen's Center logic.
-    puzzleSize = size.clone();
     pieceSize = puzzleSize / 3;
 
-    // 2. Initialize Background
-    background = MovingBackground(puzzleSize: puzzleSize, seed: puzzleId);
+    final appState = buildContext!.read<AppState>();
+    background = MovingBackground(
+      puzzleSize: puzzleSize, 
+      seed: puzzleId,
+      appState: appState,
+    );
     await background.onLoad();
 
-    // 3. Setup Slot Positions
     for (int i = 0; i < 9; i++) {
       final row = i ~/ 3;
       final col = i % 3;
       final pos = Vector2(
-        col * pieceSize.x + pieceSize.x / 2,
-        row * pieceSize.y + pieceSize.y / 2,
+        col * pieceSize.x,
+        row * pieceSize.y,
       );
       slotPositions.add(pos);
     }
 
-    // 4. Add Pieces and trigger shuffle animation
     final List<int> shuffledSlots = List.generate(9, (index) => index)..shuffle(Random(puzzleId.hashCode));
 
     for (int homeIndex = 0; homeIndex < 9; homeIndex++) {
@@ -56,13 +66,12 @@ class SquigGame extends FlameGame {
       
       final piece = PieceComponent(
         homeIndex: homeIndex,
-        currentSlot: homeIndex, // Start at home for the intro animation
+        currentSlot: homeIndex,
         position: slotPositions[homeIndex].clone(),
         size: pieceSize,
       );
-      add(piece);
+      puzzleWorld.add(piece);
       
-      // Slide to shuffled position
       Future.delayed(Duration(milliseconds: 500 + homeIndex * 50), () {
         if (!isRemoved) {
           piece.slideTo(slotPositions[currentSlot], currentSlot);
@@ -75,15 +84,12 @@ class SquigGame extends FlameGame {
   void update(double dt) {
     super.update(dt);
     if (!isComplete) {
-      final appState = buildContext?.read<AppState>();
-      final speedMultiplier = appState?.backgroundSpeed ?? 1.0;
-      background.update(dt * speedMultiplier);
+      background.update(dt);
     }
   }
 
   void onPieceSlide(PieceComponent piece, SlideDirection direction) {
-    // Prevent overlapping animations
-    if (children.query<PieceComponent>().any((p) => p.isAnimating)) return;
+    if (puzzleWorld.children.query<PieceComponent>().any((p) => p.isAnimating)) return;
 
     final currentRow = piece.currentSlot ~/ 3;
     final currentCol = piece.currentSlot % 3;
@@ -103,7 +109,7 @@ class SquigGame extends FlameGame {
     }
 
     final targetSlot = targetRow * 3 + targetCol;
-    final otherPiece = children.query<PieceComponent>().firstWhere((p) => p.currentSlot == targetSlot);
+    final otherPiece = puzzleWorld.children.query<PieceComponent>().firstWhere((p) => p.currentSlot == targetSlot);
     
     final oldSlot = piece.currentSlot;
     final oldPosition = slotPositions[oldSlot].clone();
@@ -116,7 +122,7 @@ class SquigGame extends FlameGame {
   }
 
   void _checkCompletion() {
-    final pieces = children.query<PieceComponent>();
+    final pieces = puzzleWorld.children.query<PieceComponent>();
     if (pieces.every((p) => p.currentSlot == p.homeIndex)) {
       _onPuzzleComplete();
     }
@@ -126,14 +132,11 @@ class SquigGame extends FlameGame {
     if (isComplete) return;
     isComplete = true;
 
-    final appState = buildContext?.read<AppState>();
-    if (appState != null) {
-      appState.completeLevel(puzzleId);
-    }
+    background.appState.completeLevel(puzzleId);
     
     final solvedText = TextComponent(
       text: 'SOLVED!',
-      position: size / 2,
+      position: puzzleSize / 2,
       anchor: Anchor.center,
       textRenderer: TextPaint(
         style: const TextStyle(
@@ -147,7 +150,7 @@ class SquigGame extends FlameGame {
       ),
     )..priority = 200;
 
-    add(solvedText);
+    puzzleWorld.add(solvedText);
     
     solvedText.add(ScaleEffect.to(
       Vector2.all(1.2),

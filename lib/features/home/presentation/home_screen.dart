@@ -77,13 +77,45 @@ class HomeScreen extends StatelessWidget {
               children: [
                 const Icon(Icons.speed, color: Colors.white54, size: 20),
                 const SizedBox(width: 16),
-                const Text('Pattern Speed', style: TextStyle(color: Colors.white)),
+                const Text('Speed', style: TextStyle(color: Colors.white, fontSize: 12)),
                 Expanded(
                   child: Slider(
                     value: appState.backgroundSpeed,
                     min: 0.5,
                     max: 3.0,
                     onChanged: (v) => appState.backgroundSpeed = v,
+                    activeColor: Colors.cyanAccent,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                const Icon(Icons.density_medium, color: Colors.white54, size: 20),
+                const SizedBox(width: 16),
+                const Text('Density', style: TextStyle(color: Colors.white, fontSize: 12)),
+                Expanded(
+                  child: Slider(
+                    value: appState.lineDensity,
+                    min: 0.5,
+                    max: 3.0,
+                    onChanged: (v) => appState.lineDensity = v,
+                    activeColor: Colors.cyanAccent,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                const Icon(Icons.waves, color: Colors.white54, size: 20),
+                const SizedBox(width: 16),
+                const Text('Distort', style: TextStyle(color: Colors.white, fontSize: 12)),
+                Expanded(
+                  child: Slider(
+                    value: appState.distortion,
+                    min: 0.5,
+                    max: 3.0,
+                    onChanged: (v) => appState.distortion = v,
                     activeColor: Colors.cyanAccent,
                   ),
                 ),
