@@ -1,22 +1,93 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:squig/domain/models/app_state.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Squig')),
-      body: Center(
+      backgroundColor: const Color(0xFF121212),
+      appBar: AppBar(
+        title: const Text('SQUIG', style: TextStyle(letterSpacing: 4, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        foregroundColor: Colors.white,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(24.0),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Welcome to Squig!', style: TextStyle(fontSize: 24)),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () => context.push('/game/test-puzzle'),
-              child: const Text('Play Test Puzzle'),
+            Text(
+              'Levels Completed: ${appState.completedLevelsCount}',
+              style: const TextStyle(color: Colors.white70, fontSize: 16),
+            ),
+            const SizedBox(height: 32),
+            Expanded(
+              child: GridView.builder(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 16,
+                  mainAxisSpacing: 16,
+                ),
+                itemCount: 12, // For now, 12 levels
+                itemBuilder: (context, index) {
+                  final levelId = 'level_${index + 1}';
+                  final isCompleted = appState.isLevelCompleted(levelId);
+                  
+                  return InkWell(
+                    onTap: () => context.push('/game/$levelId'),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isCompleted ? Colors.cyanAccent.withValues(alpha: 0.2) : Colors.white10,
+                        border: Border.all(
+                          color: isCompleted ? Colors.cyanAccent : Colors.white24,
+                          width: 2,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${index + 1}',
+                          style: TextStyle(
+                            color: isCompleted ? Colors.cyanAccent : Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const Divider(color: Colors.white12, height: 48),
+            const Text(
+              'SETTINGS',
+              style: TextStyle(color: Colors.white70, letterSpacing: 2, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Icon(Icons.speed, color: Colors.white54, size: 20),
+                const SizedBox(width: 16),
+                const Text('Pattern Speed', style: TextStyle(color: Colors.white)),
+                Expanded(
+                  child: Slider(
+                    value: appState.backgroundSpeed,
+                    min: 0.5,
+                    max: 3.0,
+                    onChanged: (v) => appState.backgroundSpeed = v,
+                    activeColor: Colors.cyanAccent,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

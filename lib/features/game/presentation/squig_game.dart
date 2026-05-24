@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flame/game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/text.dart';
+import 'package:provider/provider.dart';
+import 'package:squig/domain/models/app_state.dart';
 import 'package:squig/features/game/presentation/piece_component.dart';
 import 'package:squig/features/game/presentation/moving_background.dart';
 
@@ -87,7 +89,9 @@ class SquigGame extends FlameGame {
   void update(double dt) {
     super.update(dt);
     if (!isComplete) {
-      background.update(dt);
+      final appState = buildContext?.read<AppState>();
+      final speedMultiplier = appState?.backgroundSpeed ?? 1.0;
+      background.update(dt * speedMultiplier);
     }
   }
 
@@ -134,6 +138,11 @@ class SquigGame extends FlameGame {
   void _onPuzzleComplete() {
     if (isComplete) return;
     isComplete = true;
+
+    final appState = buildContext?.read<AppState>();
+    if (appState != null) {
+      appState.completeLevel(puzzleId);
+    }
     
     // Success UI
     add(TextComponent(

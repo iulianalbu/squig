@@ -11,10 +11,10 @@ todos:
     status: completed
   - id: "phase-3-polish"
     content: "Phase 3: Swap animations, win state, shuffle validation"
-    status: pending
+    status: completed
   - id: "phase-4-persistence"
     content: "Phase 4: Difficulty settings, persistence, menus"
-    status: pending
+    status: completed
 ---
 # Squig (Revised) — Grid-Locked Moving Window Puzzle
 
