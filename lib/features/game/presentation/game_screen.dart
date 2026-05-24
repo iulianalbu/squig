@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flame/game.dart';
+import 'package:squig/features/game/presentation/squig_game.dart';
 
 class GameScreen extends StatelessWidget {
   final String puzzleId;
@@ -8,9 +10,15 @@ class GameScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Puzzle: $puzzleId')),
-      body: const Center(
-        child: Text('Flame Game will be here'),
+      appBar: AppBar(
+        title: Text('Puzzle: $puzzleId'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: GameWidget(
+        game: SquigGame(puzzleId: puzzleId),
       ),
     );
   }
