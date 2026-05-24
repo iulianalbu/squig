@@ -15,6 +15,9 @@ todos:
   - id: "phase-4-persistence"
     content: "Phase 4: Difficulty settings, persistence, menus"
     status: completed
+  - id: "phase-5-polish"
+    content: "Phase 5: Product Polish (Shuffle animations, Solved effects, bug fixes)"
+    status: completed
 ---
 # Squig (Revised) — Grid-Locked Moving Window Puzzle
 
