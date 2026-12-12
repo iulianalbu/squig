@@ -44,8 +44,8 @@ dependencies:
   fast_noise: ^2.0.0
   shared_preferences: ^2.5.5
   provider: ^6.1.5+1
-  flame_audio: ^2.12.1
   google_fonts: ^8.1.0
+  flutter_soloud: ^5.5.2
 
 dev_dependencies:
   flutter_test:

@@ -1,22 +1,29 @@
 import 'dart:async';
-import 'package:flame_audio/flame_audio.dart';
+import 'package:flutter_soloud/flutter_soloud.dart';
 
 /// Generative sound: every sound is a note of D major pentatonic (B minor for
 /// minor themes), so any combination stays consonant.
-/// Assets come from tool/gen_audio.py.
+/// Assets come from tool/gen_audio.py. SoLoud loops sample-accurately; the
+/// audioplayers loop (seek to 0 at end of file) left an audible gap.
 class AudioService {
   static const int noteCount = 16;
   static const _themes = ['classic', 'cyber', 'neon', 'ocean', 'jungle', 'desert'];
-  static AudioPlayer? _currentAmbient;
+  static final Map<String, AudioSource> _sources = {};
+  static SoundHandle? _ambient;
 
   static String _note(int i) =>
       'note_${i.clamp(0, noteCount - 1).toString().padLeft(2, '0')}.wav';
 
-  static Future<void> init() => FlameAudio.audioCache.loadAll([
-        for (var i = 0; i < noteCount; i++) _note(i),
-        'shuffle_thud.wav',
-        for (final t in _themes) 'ambient_$t.wav',
-      ]);
+  static Future<void> init() async {
+    await SoLoud.instance.init();
+    for (final file in [
+      for (var i = 0; i < noteCount; i++) _note(i),
+      'shuffle_thud.wav',
+      for (final t in _themes) 'ambient_$t.wav',
+    ]) {
+      _sources[file] = await SoLoud.instance.loadAsset('assets/audio/$file');
+    }
+  }
 
   static bool isMinorTheme(String theme) => theme == 'ocean' || theme == 'jungle';
 
@@ -24,9 +31,11 @@ class AudioService {
   static int noteFor({required int homeIndex, required int cols, required bool minor}) =>
       (minor ? 0 : 1) + homeIndex ~/ cols + homeIndex % cols;
 
-  static void _play(String file, double volume) {
-    // Audio is decoration: never let a missing plugin or file surface as an error.
-    unawaited(FlameAudio.play(file, volume: volume).then((_) {}, onError: (_) {}));
+  /// Audio is decoration: an unloaded sound (tests, failed init) is just silent.
+  static SoundHandle? _play(String file, double volume, {bool looping = false}) {
+    final source = _sources[file];
+    if (source == null) return null;
+    return SoLoud.instance.play(source, volume: volume, looping: looping);
   }
 
   static void playNote(int note, {double volume = 0.35}) => _play(_note(note), volume);
@@ -52,26 +61,27 @@ class AudioService {
     Future.delayed(const Duration(milliseconds: 220), () => playNote(0, volume: 0.5));
   }
 
-  static Future<void> startAmbient(String themeName) async {
-    await stopAmbient();
-    try {
-      _currentAmbient = await FlameAudio.loopLongAudio('ambient_$themeName.wav', volume: 0.25);
-    } catch (_) {
-      // No audio plugin (tests) or missing file: play silently.
-    }
+  static const _ambientFade = Duration(seconds: 1);
+
+  /// Fades the theme drone in; the previous one fades out underneath it.
+  static void startAmbient(String themeName) {
+    stopAmbient();
+    _ambient = _play('ambient_$themeName.wav', 0, looping: true);
+    if (_ambient != null) SoLoud.instance.fadeVolume(_ambient!, 0.25, _ambientFade);
   }
 
-  static Future<void> stopAmbient() async {
-    if (_currentAmbient != null) {
-      await _currentAmbient!.stop();
-      _currentAmbient = null;
-    }
+  static void stopAmbient() {
+    final handle = _ambient;
+    if (handle == null) return;
+    _ambient = null;
+    SoLoud.instance.fadeVolume(handle, 0, _ambientFade);
+    SoLoud.instance.scheduleStop(handle, _ambientFade);
   }
 
   // Adjust volume based on progress (0.0 to 1.0)
   static void updateAmbientIntensity(double progress) {
-    if (_currentAmbient != null) {
-      _currentAmbient!.setVolume(0.2 + (progress * 0.2)); // Scale from 0.2 to 0.4
+    if (_ambient != null) {
+      SoLoud.instance.setVolume(_ambient!, 0.2 + (progress * 0.2)); // Scale from 0.2 to 0.4
     }
   }
 }
