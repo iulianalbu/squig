@@ -102,6 +102,7 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
     canvas.save();
     canvas.translate(-homeTopLeftX, -homeTopLeftY);
     game.background.render(canvas);
+    game.dvdBlock.render(canvas);
     canvas.restore();
     
     // 2. LIQUID GLASS OVERLAY (Gradient & Inset)

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:squig/domain/models/level_glyph.dart';
 import 'package:squig/core/presentation/squig_shell.dart';
 import 'package:squig/domain/models/app_state.dart';
 
@@ -223,7 +224,7 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _getLevelName(number),
+                    LevelGlyph.forLevel(number).title,
                     style: GoogleFonts.inter(
                       color: isUnlocked ? Colors.white : Colors.white24,
                       fontSize: 20,
@@ -260,14 +261,5 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _getLevelName(int number) {
-    final names = [
-      'Origin Point', 'Refraction', 'Liquid Gates', 'Oscillation', 
-      'Flux', 'Resonance', 'Void', 'Gravity', 'Singularity', 'Horizon',
-      'Event', 'Entropy', 'Equilibrium', 'Duality', 'Zenith'
-    ];
-    return names[(number - 1) % names.length];
   }
 }

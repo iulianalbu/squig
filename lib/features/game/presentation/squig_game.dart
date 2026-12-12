@@ -9,8 +9,10 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:squig/domain/models/app_state.dart';
 import 'package:squig/domain/models/level_spec.dart';
+import 'package:squig/domain/models/level_glyph.dart';
 import 'package:squig/features/game/presentation/piece_component.dart';
 import 'package:squig/features/game/presentation/moving_background.dart';
+import 'package:squig/features/game/presentation/dvd_block.dart';
 import 'package:squig/features/generation/application/level_engine.dart';
 import 'package:squig/features/generation/domain/squiggle_grid.dart';
 import 'package:squig/core/utils/audio_service.dart';
@@ -34,6 +36,7 @@ class SquigGame extends FlameGame {
   final Vector2 puzzleSize = Vector2.all(logicalSize);
   late Vector2 pieceSize;
   late MovingBackground background;
+  late DvdBlock dvdBlock;
   late SquiggleGrid grid;
   
   final List<Vector2> slotPositions = [];
@@ -74,6 +77,13 @@ class SquigGame extends FlameGame {
       levelSpec: levelSpec,
     );
     await background.onLoad();
+
+    dvdBlock = DvdBlock(
+      bounds: puzzleSize,
+      color: levelSpec.theme.lineColor,
+      glyph: LevelGlyph.forLevel(levelNumber),
+      seed: levelSpec.seed.hashCode,
+    );
 
     _setupPuzzle();
 
@@ -309,6 +319,7 @@ class SquigGame extends FlameGame {
     super.update(dt);
     if (!isComplete && !isFailed) {
       background.update(dt);
+      dvdBlock.update(dt);
     }
   }
 
