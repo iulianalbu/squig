@@ -1,6 +1,6 @@
-import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flame/components.dart';
+import 'package:flutter/foundation.dart';
 import 'package:squig/domain/models/level_spec.dart';
 import 'package:squig/features/generation/domain/topological_pattern.dart';
 
@@ -10,10 +10,10 @@ class MovingBackground extends Component {
   late TopologicalPattern pattern;
   
   Image? _cachedImage;
+  ImageShader? _shader;
+  bool _disposed = false;
   final Paint _paint = Paint();
   late final Rect _bounds = Rect.fromLTWH(0, 0, puzzleSize.x, puzzleSize.y);
-  double _offsetX = 0;
-  double _offsetY = 0;
   
   double _time = 0;
   static const double _speed = 20.0;
@@ -23,6 +23,9 @@ class MovingBackground extends Component {
     required this.levelSpec,
   });
 
+  @visibleForTesting
+  Image? get cachedImage => _cachedImage;
+
   @override
   Future<void> onLoad() async {
     pattern = TopologicalPattern(
@@ -31,7 +34,7 @@ class MovingBackground extends Component {
       seed: levelSpec.seed,
     );
     
-    _cachedImage = await pattern.createCachedImage(
+    final image = await pattern.createCachedImage(
       puzzleSize.x, 
       puzzleSize.y,
       density: levelSpec.lineDensity,
@@ -41,36 +44,40 @@ class MovingBackground extends Component {
       type: levelSpec.patternType,
       bossFigure: levelSpec.bossFigure,
     );
-
-    _applyShader();
+    // The game can be removed while the image is still rasterising.
+    if (_disposed) {
+      image.dispose();
+      return;
+    }
+    _cachedImage = image;
+    _paint.shader = _shader = ImageShader(image, TileMode.mirror, TileMode.mirror, Float64List.fromList(Matrix4.identity().storage));
   }
 
   @override
   void update(double dt) {
+    if (_cachedImage == null) return;
     _time += dt * _speed;
-    // Quarter-unit steps: smooth drift, but no new shader on frames it wouldn't move.
-    final x = (_time * 4).floor() / 4;
-    final y = (_time * 2).floor() / 4;
-    if (x == _offsetX && y == _offsetY) return;
-    _offsetX = x;
-    _offsetY = y;
-    _applyShader();
-  }
-
-  void _applyShader() {
-    final matrix = Matrix4.identity()
-      ..setTranslationRaw(_offsetX, _offsetY, 0.0);
-    _paint.shader = ImageShader(
-      _cachedImage!,
-      TileMode.mirror,
-      TileMode.mirror,
-      Float64List.fromList(matrix.storage),
-    );
   }
 
   @override
   void render(Canvas canvas) {
     if (_cachedImage == null) return;
-    canvas.drawRect(_bounds, _paint);
+    // Drift by moving the canvas, not by rebuilding the shader every frame.
+    final dx = _time;
+    final dy = _time / 2;
+    canvas.save();
+    canvas.translate(dx, dy);
+    canvas.drawRect(_bounds.shift(Offset(-dx, -dy)), _paint);
+    canvas.restore();
+  }
+
+  /// Frees the shader and the full-size pattern image; safe before [onLoad] finished.
+  void dispose() {
+    _disposed = true;
+    _paint.shader = null;
+    _shader?.dispose();
+    _shader = null;
+    _cachedImage?.dispose();
+    _cachedImage = null;
   }
 }

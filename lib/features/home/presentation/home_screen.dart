@@ -21,7 +21,6 @@ class _HomeScreenState extends State<HomeScreen> {
   int? _browsedFrom;
   int? _shownPhase;
   int _slideDir = 1;
-  int? _pressedLevel;
 
   @override
   Widget build(BuildContext context) {
@@ -300,15 +299,8 @@ class _HomeScreenState extends State<HomeScreen> {
     int? bestMoves,
     int nextLevel,
   ) {
-    final pressed = _pressedLevel == number;
-    return AnimatedScale(
-      scale: pressed ? 0.97 : 1.0,
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 100),
-      curve: Curves.easeOut,
-      // Shadows live outside the Material: ink painting clips to its bounds.
-      child: DecoratedBox(
+    return _LevelTile(
+      builder: (onHighlightChanged) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
@@ -342,13 +334,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   SnackBar(content: Text('Finish level $nextLevel first')),
                 );
             },
-            onHighlightChanged: (v) {
-              if (v) {
-                setState(() => _pressedLevel = number);
-              } else if (_pressedLevel == number) {
-                setState(() => _pressedLevel = null);
-              }
-            },
+            onHighlightChanged: onHighlightChanged,
             borderRadius: BorderRadius.circular(24),
             child: Ink(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -470,6 +456,32 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Owns the press scale so a press rebuilds one tile, not the whole list.
+class _LevelTile extends StatefulWidget {
+  final Widget Function(ValueChanged<bool> onHighlightChanged) builder;
+  const _LevelTile({required this.builder});
+
+  @override
+  State<_LevelTile> createState() => _LevelTileState();
+}
+
+class _LevelTileState extends State<_LevelTile> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _pressed ? 0.97 : 1.0,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 100),
+      curve: Curves.easeOut,
+      // Shadows live outside the Material: ink painting clips to its bounds.
+      child: widget.builder((v) => setState(() => _pressed = v)),
     );
   }
 }

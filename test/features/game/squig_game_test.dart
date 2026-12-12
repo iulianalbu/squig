@@ -155,6 +155,28 @@ void main() {
         expect(game.overlays.isActive('Failed'), isTrue);
       },
     );
+    testWithGame<SquigGame>(
+      'engine pauses once the result has settled; retry resumes it',
+      () => SquigGame(puzzleId: '1', zen: true),
+      (game) async {
+        _registerOverlays(game);
+        await _shuffled(game);
+        _allHome(game);
+        _pieces(game).firstWhere((p) => p.homeIndex == 0).currentSlot = 1;
+        _pieces(game).firstWhere((p) => p.homeIndex == 1).currentSlot = 0;
+
+        game.onPieceSlide(_at(game, 0), SlideDirection.right);
+        await _tick(game, 1.2);
+        expect(game.overlays.isActive('Solved'), isTrue);
+        expect(game.paused, isFalse);
+        await _tick(game, 1.0);
+        expect(game.paused, isTrue);
+
+        game.retry();
+        expect(game.paused, isFalse);
+        expect(game.overlays.isActive('Solved'), isFalse);
+      },
+    );
   });
 
   group('Hints', () {

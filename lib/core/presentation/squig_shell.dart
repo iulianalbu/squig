@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +36,8 @@ class SquigShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canPop = Navigator.canPop(context);
+    // Route-aware: Navigator.canPop read here never updated after go('/').
+    final canPop = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     return Scaffold(
       backgroundColor: Colors.black,
       extendBody: true,
@@ -56,75 +56,64 @@ class SquigShell extends StatelessWidget {
             top: 0,
             left: 0,
             right: 0,
-            child: ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: Container(
-                  height: headerHeight(context),
-                  padding: EdgeInsets.only(
-                    top: headerHeight(context) - 70,
-                    left: 16,
-                    right: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0D1515).withValues(alpha: 0.7),
-                    border: Border(
-                      bottom: BorderSide(
-                        color: const Color(0xFF00DDDD).withValues(alpha: 0.1),
-                        width: 1,
-                      ),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.5),
-                        blurRadius: 30,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      // No GlobalKey here: a new key per build remounted the whole
-                      // screen on every setState, disposing the running game.
-                      leading ??
-                          (canPop
-                              ? const BackButton(color: Colors.white)
-                              : Builder(
-                                  builder: (context) => IconButton(
-                                    tooltip: 'Menu',
-                                    icon: const Icon(
-                                      Icons.menu,
-                                      color: Colors.white,
-                                    ),
-                                    onPressed: () =>
-                                        Scaffold.of(context).openDrawer(),
-                                  ),
-                                )),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Text(
-                          title ?? 'SQUIG',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.jetBrainsMono(
-                            color: Colors.white,
-                            fontSize: title == null ? 22 : 18,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: title == null ? 12 : 4,
-                            shadows: [
-                              const Shadow(
-                                color: Color(0xFF00DDDD),
-                                blurRadius: 15,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      actions != null
-                          ? Row(children: actions!)
-                          : const SizedBox(width: 48),
-                    ],
+            child: Container(
+              height: headerHeight(context),
+              padding: EdgeInsets.only(
+                top: headerHeight(context) - 70,
+                left: 16,
+                right: 16,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xE60D1515), // opaque enough to skip a blur
+                border: Border(
+                  bottom: BorderSide(
+                    color: const Color(0xFF00DDDD).withValues(alpha: 0.1),
+                    width: 1,
                   ),
                 ),
+                // No outer shadow: the old blur's ClipRect always hid it.
+              ),
+              child: Row(
+                children: [
+                  // No GlobalKey here: a new key per build remounted the whole
+                  // screen on every setState, disposing the running game.
+                  leading ??
+                      (canPop
+                          ? const BackButton(color: Colors.white)
+                          : Builder(
+                              builder: (context) => IconButton(
+                                tooltip: 'Menu',
+                                icon: const Icon(
+                                  Icons.menu,
+                                  color: Colors.white,
+                                ),
+                                onPressed: () =>
+                                    Scaffold.of(context).openDrawer(),
+                              ),
+                            )),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      title ?? 'SQUIG',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.jetBrainsMono(
+                        color: Colors.white,
+                        fontSize: title == null ? 22 : 18,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: title == null ? 12 : 4,
+                        shadows: [
+                          const Shadow(
+                            color: Color(0xFF00DDDD),
+                            blurRadius: 15,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  actions != null
+                      ? Row(children: actions!)
+                      : const SizedBox(width: 48),
+                ],
               ),
             ),
           ),
@@ -222,36 +211,33 @@ class SquigShell extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFF071010).withValues(alpha: 0.8),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: const Color(0xFF00DDDD).withValues(alpha: 0.1),
-                width: 1,
-              ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xF2071010),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: const Color(0xFF00DDDD).withValues(alpha: 0.1),
+              width: 1,
             ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: Row(
-                children: [
-                  _navTap(
-                    0,
-                    'Levels',
-                    () => context.go('/'),
-                    _buildNavItem(Icons.grid_view, 'LEVELS', 0),
-                  ),
-                  _navTap(1, 'Play next level', play, _buildPlayItem(1)),
-                  _navTap(
-                    2,
-                    'Zen',
-                    () => context.go('/zen'),
-                    _buildNavItem(Icons.self_improvement, 'ZEN', 2),
-                  ),
-                ],
-              ),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Row(
+              children: [
+                _navTap(
+                  0,
+                  'Levels',
+                  () => context.go('/'),
+                  _buildNavItem(Icons.grid_view, 'LEVELS', 0),
+                ),
+                _navTap(1, 'Play next level', play, _buildPlayItem(1)),
+                _navTap(
+                  2,
+                  'Zen',
+                  () => context.go('/zen'),
+                  _buildNavItem(Icons.self_improvement, 'ZEN', 2),
+                ),
+              ],
             ),
           ),
         ),

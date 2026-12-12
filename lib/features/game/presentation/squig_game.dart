@@ -45,8 +45,17 @@ class SquigGame extends FlameGame {
 
   final Vector2 puzzleSize = Vector2.all(logicalSize);
   late Vector2 pieceSize;
-  late MovingBackground background;
-  late DvdBlock dvdBlock;
+  // Lazy, so onRemove can dispose them even if onLoad never got this far.
+  late final MovingBackground background = MovingBackground(
+    puzzleSize: puzzleSize,
+    levelSpec: levelSpec,
+  );
+  late final DvdBlock dvdBlock = DvdBlock(
+    bounds: puzzleSize,
+    color: levelSpec.theme.lineColor,
+    glyph: LevelGlyph.forLevel(levelNumber),
+    seed: levelSpec.seed.hashCode,
+  );
   late SquiggleGrid grid;
 
   /// Slot centres (pieces are centre-anchored).
@@ -104,25 +113,15 @@ class SquigGame extends FlameGame {
 
     pieceSize = Vector2(puzzleSize.x / levelSpec.cols, puzzleSize.y / levelSpec.rows);
 
-    background = MovingBackground(
-      puzzleSize: puzzleSize,
-      levelSpec: levelSpec,
-    );
     await background.onLoad();
-
-    dvdBlock = DvdBlock(
-      bounds: puzzleSize,
-      color: levelSpec.theme.lineColor,
-      glyph: LevelGlyph.forLevel(levelNumber),
-      seed: levelSpec.seed.hashCode,
-    );
+    if (isRemoved) return; // left while the pattern was drawing
 
     final themeMap = {
       0: 'classic', 1: 'cyber', 2: 'neon', 3: 'ocean', 4: 'jungle', 5: 'desert',
     };
     final themeName = themeMap[((levelNumber - 1) ~/ 5) % 6] ?? 'classic';
     _minorKey = AudioService.isMinorTheme(themeName);
-    AudioService.startAmbient(themeName);
+    AudioService.startAmbient(themeName, owner: this);
 
     footerText = TextComponent(
       text: _footerLabel,
@@ -144,9 +143,11 @@ class SquigGame extends FlameGame {
 
   @override
   void onRemove() {
-    AudioService.stopAmbient();
+    AudioService.stopAmbient(owner: this);
     _cachedSlatPicture?.dispose();
     _cachedSlatPicture = null;
+    background.dispose();
+    dvdBlock.dispose();
     super.onRemove();
   }
 
@@ -456,6 +457,7 @@ class SquigGame extends FlameGame {
 
   /// Skips the build-up: the solved board reshuffles straight away.
   void retry() {
+    resumeEngine();
     overlays.remove('Solved');
     overlays.remove('Failed');
     _setupPuzzle(intro: false);
@@ -487,6 +489,13 @@ class SquigGame extends FlameGame {
   void _showResult(String overlay) {
     _frozen = true;
     overlays.add(overlay);
+    // Nothing moves behind the card once the last particles land: stop producing frames.
+    _after(0.8, _pauseWhenIdle);
+  }
+
+  void _pauseWhenIdle() {
+    if (showHints || hintAlpha > 0) return _after(0.5, _pauseWhenIdle);
+    pauseEngine();
   }
 
   /// Progress is saved at once; the overlay waits for the last slide and the celebration.

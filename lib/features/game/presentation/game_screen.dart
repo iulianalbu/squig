@@ -29,6 +29,8 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   late SquigGame _game;
   late final AppLifecycleListener _lifecycle;
+  /// We paused the engine because another route covered the game.
+  bool _offstagePaused = false;
 
   @override
   void initState() {
@@ -36,6 +38,20 @@ class _GameScreenState extends State<GameScreen> {
     _game = _newGame();
     // Inactive precedes hidden and also covers incoming calls.
     _lifecycle = AppLifecycleListener(onInactive: _pause);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Flame's GameLoop ticker ignores TickerMode, so a covering route would leave it running.
+    final onstage = TickerMode.valuesOf(context).enabled;
+    if (!onstage && !_game.paused) {
+      _game.pauseEngine();
+      _offstagePaused = true;
+    } else if (onstage && _offstagePaused) {
+      _offstagePaused = false;
+      if (!_paused) _game.resumeEngine(); // a result card re-pauses itself
+    }
   }
 
   @override

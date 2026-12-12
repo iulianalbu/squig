@@ -31,8 +31,9 @@ class PieceComponent extends PositionComponent with DragCallbacks, HasGameRefere
   /// 1 -> 0 over the landed-home pulse.
   double _pulse = 0;
 
-  static final TextPaint _hintText = _hintPaint(Colors.white70);
-  static final TextPaint _hintTextHome = _hintPaint(const Color(0xFF00FFCC));
+  // Per piece: TextPaint's small layout cache thrashes when shared by many numbers.
+  late final TextPaint _hintText = _hintPaint(Colors.white70);
+  late final TextPaint _hintTextHome = _hintPaint(const Color(0xFF00FFCC));
   static TextPaint _hintPaint(Color color) => TextPaint(
         style: TextStyle(
           color: color,

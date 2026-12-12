@@ -30,13 +30,14 @@ class AudioService {
 
   static Future<void> init() async {
     await SoLoud.instance.init();
-    for (final file in [
-      for (var i = 0; i < noteCount; i++) _note(i),
-      'shuffle_thud.wav',
-      for (final t in _themes) 'ambient_$t.wav',
-    ]) {
-      _sources[file] = await SoLoud.instance.loadAsset('assets/audio/$file');
-    }
+    Future<void> load(String file, LoadMode mode) async =>
+        _sources[file] = await SoLoud.instance.loadAsset('assets/audio/$file', mode: mode);
+    await Future.wait([
+      for (var i = 0; i < noteCount; i++) load(_note(i), LoadMode.memory),
+      load('shuffle_thud.wav', LoadMode.memory),
+      // Long looping drones stream from disk instead of sitting decoded in RAM.
+      for (final t in _themes) load('ambient_$t.wav', LoadMode.disk),
+    ]);
   }
 
   static bool isMinorTheme(String theme) => theme == 'ocean' || theme == 'jungle';
@@ -77,15 +78,26 @@ class AudioService {
 
   static const _ambientFade = Duration(seconds: 1);
 
+  /// Whoever started the current drone; see [stopAmbient].
+  static Object? _ambientOwner;
+
+  @visibleForTesting
+  static String? get ambientTheme => _ambientTheme;
+
   /// Fades the theme drone in; the previous one fades out underneath it.
-  static void startAmbient(String themeName) {
+  static void startAmbient(String themeName, {Object? owner}) {
     _fadeOutAmbient();
     _ambientTheme = themeName;
+    _ambientOwner = owner;
     _fadeInAmbient();
   }
 
-  static void stopAmbient() {
+  /// With [owner], only stops a drone that owner started: a replaced level is
+  /// torn down after its successor has already started its own drone.
+  static void stopAmbient({Object? owner}) {
+    if (owner != null && !identical(owner, _ambientOwner)) return;
     _ambientTheme = null;
+    _ambientOwner = null;
     _fadeOutAmbient();
   }
 

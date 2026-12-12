@@ -111,7 +111,9 @@ class TopologicalPattern {
     }
 
     final picture = recorder.endRecording();
-    return await picture.toImage(canvasWidth.toInt(), canvasHeight.toInt());
+    final image = await picture.toImage(canvasWidth.toInt(), canvasHeight.toInt());
+    picture.dispose();
+    return image;
   }
 
   void _drawBossFigure(Canvas canvas, Paint paint, PerlinNoise noise, double distortion, double jitterMagnitude, Random random, Offset center, double radius, BossFigure figure) {
@@ -182,6 +184,11 @@ class TopologicalPattern {
     final path = Path();
     bool first = true;
     for (double i = -length * 0.5; i < length * 1.5; i += 10.0) {
+      // Off-canvas samples only advance the jitter stream, so the visible line is unchanged.
+      if (i < -10.0 || i > length + 10.0) {
+        random.nextDouble();
+        continue;
+      }
       final base = getBase(i);
       final pos = _getDistortedPos(base.dx, base.dy, noise, distortion, jitterMagnitude, random);
       final finalPos = isVertical ? Offset(pos.dx - (pos.dy - base.dy), base.dy) : pos;

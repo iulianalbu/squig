@@ -17,7 +17,8 @@ Future<GoRouter> _pumpApp(WidgetTester tester, {String at = '/'}) async {
   final router = GoRouter(
     initialLocation: at,
     routes: [
-      GoRoute(path: '/', builder: (_, _) => page(0, 'home')),
+      // const like the real HomeScreen: a route change does not rebuild it.
+      GoRoute(path: '/', builder: (_, _) => const _Home()),
       GoRoute(
         path: '/game/:id',
         builder: (_, s) => page(1, 'game ${s.pathParameters['id']}'),
@@ -62,6 +63,20 @@ void main() {
     expect(find.text('home'), findsOneWidget);
   });
 
+  testWidgets('go home from a pushed page shows menu, not back', (
+    tester,
+  ) async {
+    final router = await _pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('Play next level'));
+    await _settle(tester);
+    expect(find.byType(BackButton), findsOneWidget);
+    router.go('/');
+    await _settle(tester);
+    expect(find.text('home'), findsOneWidget);
+    expect(find.byTooltip('Menu'), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+  });
+
   testWidgets('nav items are at least 44pt tall', (tester) async {
     await _pumpApp(tester);
     final size = tester.getSize(
@@ -69,4 +84,12 @@ void main() {
     );
     expect(size.height, greaterThanOrEqualTo(44));
   });
+}
+
+class _Home extends StatelessWidget {
+  const _Home();
+
+  @override
+  Widget build(BuildContext context) =>
+      const SquigShell(currentIndex: 0, child: Center(child: Text('home')));
 }

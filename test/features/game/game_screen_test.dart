@@ -109,6 +109,7 @@ void main() {
           initialLocation: location,
           routes: [
             GoRoute(path: '/', builder: (_, _) => const Text('HOME')),
+            GoRoute(path: '/settings', builder: (_, _) => const Text('SETTINGS')),
             GoRoute(
               path: '/game/:id',
               builder: (_, s) => GameScreen(puzzleId: s.pathParameters['id']!),
@@ -150,6 +151,26 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('HOME'), findsOneWidget);
+    });
+
+    testWidgets('A covering route pauses the engine until it is popped', (
+      tester,
+    ) async {
+      await tester.pumpWidget(routed('/game/1'));
+      await tester.pump(const Duration(seconds: 2));
+      final game = gameOf(tester);
+
+      GoRouter.of(tester.element(find.byType(GameScreen))).push('/settings');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('SETTINGS'), findsOneWidget);
+      expect(game.paused, isTrue);
+
+      GoRouter.of(tester.element(find.text('SETTINGS'))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(game.paused, isFalse);
+      expect(find.text('PAUSED'), findsNothing);
     });
 
     testWidgets('Going inactive pauses the level', (tester) async {

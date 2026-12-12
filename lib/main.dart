@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:squig/app/squig_app.dart';
@@ -9,6 +11,15 @@ import 'package:squig/core/utils/haptics.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Fonts ship in assets/google_fonts/; never fetch them from the network.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  LicenseRegistry.addLicense(() async* {
+    for (final family in ['Inter', 'JetBrainsMono']) {
+      yield LicenseEntryWithLineBreaks(
+          ['google_fonts'], await rootBundle.loadString('assets/google_fonts/$family-OFL.txt'));
+    }
+  });
   
   // Lock to Portrait Mode
   await SystemChrome.setPreferredOrientations([

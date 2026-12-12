@@ -1,56 +1,19 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
-class TopologicalBackground extends StatefulWidget {
+// Static: an animated full-screen repaint cost a frame every vsync for ~3px/s of drift.
+class TopologicalBackground extends StatelessWidget {
   final Color lineColor;
   const TopologicalBackground({super.key, required this.lineColor});
 
   @override
-  State<TopologicalBackground> createState() => _TopologicalBackgroundState();
-}
-
-class _TopologicalBackgroundState extends State<TopologicalBackground> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 40), // Slower for smoother interpolation
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Reduce Motion freezes the drift; off-screen routes are already muted by TickerMode via vsync.
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return CustomPaint(
-          painter: _TopoPainter(
-            progress: _controller.value,
-            color: widget.lineColor.withValues(alpha: 0.05),
-          ),
-          size: Size.infinite,
-        );
-      },
+    return CustomPaint(
+      painter: _TopoPainter(
+        progress: 0,
+        color: lineColor.withValues(alpha: 0.05),
+      ),
+      size: Size.infinite,
     );
   }
 }
@@ -90,5 +53,5 @@ class _TopoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TopoPainter oldDelegate) => oldDelegate.progress != progress;
+  bool shouldRepaint(_TopoPainter oldDelegate) => oldDelegate.color != color;
 }

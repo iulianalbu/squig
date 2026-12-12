@@ -16,6 +16,10 @@ class DvdBlock {
   final Path _glyph;
   final Paint _stroke;
   final Paint _glow;
+  /// Blurred glow baked once; a live blur mask per piece per frame is costly.
+  Image? _glowImage;
+  late final Rect _glowRect = _glyph.getBounds().inflate(56); // stroke 9 + ~3 sigma
+  final Paint _imagePaint = Paint()..filterQuality = FilterQuality.low;
 
   DvdBlock({
     required this.bounds,
@@ -62,8 +66,24 @@ class DvdBlock {
   void render(Canvas canvas) {
     canvas.save();
     canvas.translate(position.x, position.y);
-    canvas.drawPath(_glyph, _glow);
+    canvas.drawImage(_glowImage ??= _bakeGlow(), _glowRect.topLeft, _imagePaint);
     canvas.drawPath(_glyph, _stroke);
     canvas.restore();
+  }
+
+  Image _bakeGlow() {
+    final recorder = PictureRecorder();
+    Canvas(recorder)
+      ..translate(-_glowRect.left, -_glowRect.top)
+      ..drawPath(_glyph, _glow);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(_glowRect.width.ceil(), _glowRect.height.ceil());
+    picture.dispose();
+    return image;
+  }
+
+  void dispose() {
+    _glowImage?.dispose();
+    _glowImage = null;
   }
 }

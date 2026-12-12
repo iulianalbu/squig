@@ -26,4 +26,18 @@ void main() {
     AudioService.pauseAmbient();
     AudioService.resumeAmbient();
   });
+
+  test("A replaced level's late stopAmbient does not stop its successor's drone", () {
+    final oldLevel = Object(), newLevel = Object();
+    AudioService.startAmbient('classic', owner: oldLevel);
+    AudioService.startAmbient('cyber', owner: newLevel);
+    AudioService.stopAmbient(owner: oldLevel);
+    expect(AudioService.ambientTheme, 'cyber');
+    AudioService.stopAmbient(owner: newLevel);
+    expect(AudioService.ambientTheme, isNull);
+    // Ownerless stop still stops anything.
+    AudioService.startAmbient('neon', owner: newLevel);
+    AudioService.stopAmbient();
+    expect(AudioService.ambientTheme, isNull);
+  });
 }
