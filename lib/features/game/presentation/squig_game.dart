@@ -5,7 +5,6 @@ import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/particles.dart';
 import 'package:flutter/material.dart' show Curves, TextStyle, Colors;
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:squig/domain/models/app_state.dart';
 import 'package:squig/domain/models/level_spec.dart';
@@ -16,6 +15,7 @@ import 'package:squig/features/game/presentation/dvd_block.dart';
 import 'package:squig/features/generation/application/level_engine.dart';
 import 'package:squig/features/generation/domain/squiggle_grid.dart';
 import 'package:squig/core/utils/audio_service.dart';
+import 'package:squig/core/utils/haptics.dart';
 
 class SquigGame extends FlameGame {
   final String puzzleId;
@@ -191,7 +191,7 @@ class SquigGame extends FlameGame {
         if (!isRemoved) {
           isShuffling = false;
           camera.viewfinder.add(MoveEffect.by(Vector2(0, 10), EffectController(duration: 0.1, reverseDuration: 0.1, curve: Curves.bounceIn)));
-          HapticFeedback.heavyImpact();
+          Haptics.heavy();
           AudioService.playShuffleThud();
           spawnParticles(puzzleSize / 2, count: 30, radius: 400);
           _updateAudioIntensity();
@@ -238,7 +238,7 @@ class SquigGame extends FlameGame {
     final otherPiece = puzzleWorld.children.query<PieceComponent>().firstWhere((p) => p.currentSlot == targetSlot);
     
     if (otherPiece.isLocked) {
-      HapticFeedback.vibrate();
+      Haptics.blocked();
       return;
     }
 
@@ -251,7 +251,7 @@ class SquigGame extends FlameGame {
 
     movesUsed++;
     
-    HapticFeedback.lightImpact();
+    Haptics.light();
     final landedHome = [piece, otherPiece].where((p) => p.currentSlot == p.homeIndex);
     if (landedHome.isEmpty) {
       AudioService.playNote(_noteFor(piece.homeIndex));
@@ -323,7 +323,7 @@ class SquigGame extends FlameGame {
     if (isComplete || isFailed || showHints || hintsRemaining <= 0) return;
     showHints = true;
     hintsRemaining--;
-    HapticFeedback.mediumImpact();
+    Haptics.medium();
     Future.delayed(const Duration(seconds: 3), () { showHints = false; });
   }
 
@@ -356,6 +356,7 @@ class SquigGame extends FlameGame {
     }
     
     overlays.add('Solved');
+    Haptics.solved();
     AudioService.playResolve(_minorKey ? 0 : 1);
     spawnParticles(puzzleSize / 2, count: 50, radius: 600);
 

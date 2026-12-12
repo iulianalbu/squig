@@ -10,6 +10,19 @@ class AudioService {
   static const _themes = ['classic', 'cyber', 'neon', 'ocean', 'jungle', 'desert'];
   static final Map<String, AudioSource> _sources = {};
   static SoundHandle? _ambient;
+  /// Theme of the running game's drone, kept while music is muted so it can resume.
+  static String? _ambientTheme;
+  static bool _musicEnabled = true;
+
+  /// Sound Effects setting: notes, snaps, thud, resolve, fail.
+  static bool sfxEnabled = true;
+
+  /// Ambient Music setting; toggling it mid-game fades the drone out or back in.
+  static set musicEnabled(bool on) {
+    if (_musicEnabled == on) return;
+    _musicEnabled = on;
+    on ? _fadeInAmbient() : _fadeOutAmbient();
+  }
 
   static String _note(int i) =>
       'note_${i.clamp(0, noteCount - 1).toString().padLeft(2, '0')}.wav';
@@ -34,7 +47,7 @@ class AudioService {
   /// Audio is decoration: an unloaded sound (tests, failed init) is just silent.
   static SoundHandle? _play(String file, double volume, {bool looping = false}) {
     final source = _sources[file];
-    if (source == null) return null;
+    if (source == null || (!looping && !sfxEnabled)) return null;
     return SoLoud.instance.play(source, volume: volume, looping: looping);
   }
 
@@ -65,12 +78,23 @@ class AudioService {
 
   /// Fades the theme drone in; the previous one fades out underneath it.
   static void startAmbient(String themeName) {
-    stopAmbient();
-    _ambient = _play('ambient_$themeName.wav', 0, looping: true);
-    if (_ambient != null) SoLoud.instance.fadeVolume(_ambient!, 0.25, _ambientFade);
+    _fadeOutAmbient();
+    _ambientTheme = themeName;
+    _fadeInAmbient();
   }
 
   static void stopAmbient() {
+    _ambientTheme = null;
+    _fadeOutAmbient();
+  }
+
+  static void _fadeInAmbient() {
+    if (!_musicEnabled || _ambientTheme == null || _ambient != null) return;
+    _ambient = _play('ambient_$_ambientTheme.wav', 0, looping: true);
+    if (_ambient != null) SoLoud.instance.fadeVolume(_ambient!, 0.25, _ambientFade);
+  }
+
+  static void _fadeOutAmbient() {
     final handle = _ambient;
     if (handle == null) return;
     _ambient = null;

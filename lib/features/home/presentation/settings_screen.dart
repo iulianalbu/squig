@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:squig/domain/models/app_state.dart';
 import 'package:squig/core/presentation/squig_shell.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -7,6 +9,12 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+    Widget toggle(String label, Setting s) => _buildSettingToggle(
+      label,
+      appState.setting(s),
+      (v) => appState.setSetting(s, v),
+    );
     return SquigShell(
       currentIndex: -1, // No nav active
       title: 'SETTINGS',
@@ -14,21 +22,57 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 130, 24, 100),
         children: [
           _buildSectionHeader('AUDIO'),
-          _buildSettingToggle('Sound Effects', true),
-          _buildSettingToggle('Ambient Music', true),
+          toggle('Sound Effects', Setting.soundEffects),
+          toggle('Ambient Music', Setting.ambientMusic),
           const SizedBox(height: 32),
           _buildSectionHeader('HAPTICS'),
-          _buildSettingToggle('Tactile Feedback', true),
-          _buildSettingToggle('Success Vibration', true),
+          toggle('Tactile Feedback', Setting.tactileFeedback),
+          toggle('Success Vibration', Setting.successVibration),
           const SizedBox(height: 32),
           _buildSectionHeader('GAMEPLAY'),
-          _buildSettingToggle('Show Hints UI', true),
-          _buildSettingToggle('Immersive Mode', true),
+          toggle('Show Hints UI', Setting.showHints),
+          toggle('Immersive Mode', Setting.immersiveMode),
           const SizedBox(height: 48),
-          _buildOverlayButton('RESET PROGRESS', Colors.redAccent, () {}),
+          _buildOverlayButton(
+            'RESET PROGRESS',
+            Colors.redAccent,
+            () => _confirmReset(context, appState),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _confirmReset(BuildContext context, AppState appState) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF0D1515),
+        title: Text(
+          'Reset progress?',
+          style: GoogleFonts.inter(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          'All completed levels and best scores will be erased. This cannot be undone.',
+          style: GoogleFonts.inter(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('CANCEL'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+            child: const Text('RESET'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) appState.resetProgress();
   }
 
   Widget _buildSectionHeader(String title) {
@@ -46,7 +90,11 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingToggle(String label, bool value) {
+  Widget _buildSettingToggle(
+    String label,
+    bool value,
+    ValueChanged<bool> onChanged,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -64,7 +112,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           Switch(
             value: value,
-            onChanged: (v) {},
+            onChanged: onChanged,
             activeThumbColor: const Color(0xFF00DDDD),
             activeTrackColor: const Color(0xFF00DDDD).withValues(alpha: 0.2),
             inactiveThumbColor: Colors.white24,
@@ -75,7 +123,11 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildOverlayButton(String label, Color color, VoidCallback onPressed) {
+  Widget _buildOverlayButton(
+    String label,
+    Color color,
+    VoidCallback onPressed,
+  ) {
     return ElevatedButton(
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
@@ -89,8 +141,12 @@ class SettingsScreen extends StatelessWidget {
         elevation: 0,
       ),
       child: Text(
-        label, 
-        style: GoogleFonts.jetBrainsMono(fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 2)
+        label,
+        style: GoogleFonts.jetBrainsMono(
+          fontWeight: FontWeight.w800,
+          fontSize: 13,
+          letterSpacing: 2,
+        ),
       ),
     );
   }

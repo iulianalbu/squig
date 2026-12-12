@@ -2,8 +2,10 @@ import 'dart:math';
 import 'package:flutter/material.dart' hide Image;
 import 'package:flame/game.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:squig/core/presentation/squig_shell.dart';
+import 'package:squig/domain/models/app_state.dart';
 import 'package:squig/domain/models/level_glyph.dart';
 import 'package:squig/domain/models/phase.dart';
 import 'package:squig/features/game/presentation/squig_game.dart';
@@ -209,35 +211,36 @@ class _GameScreenState extends State<GameScreen> {
             size: 22,
           ),
         ),
-        Opacity(
-          opacity: hints > 0 ? 1.0 : 0.3,
-          child: Badge(
-            label: Text(
-              '$hints',
-              style: GoogleFonts.jetBrainsMono(
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
+        if (context.watch<AppState>().setting(Setting.showHints))
+          Opacity(
+            opacity: hints > 0 ? 1.0 : 0.3,
+            child: Badge(
+              label: Text(
+                '$hints',
+                style: GoogleFonts.jetBrainsMono(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            backgroundColor: const Color(0xFF00DDDD),
-            textColor: Colors.black,
-            offset: const Offset(-4, 4),
-            child: IconButton(
-              tooltip: '$hints hints left',
-              onPressed: hints > 0
-                  ? () {
-                      _game.triggerHint();
-                      setState(() {});
-                    }
-                  : null,
-              icon: const Icon(
-                Icons.lightbulb,
-                color: Color(0xFF00DDDD),
-                size: 22,
+              backgroundColor: const Color(0xFF00DDDD),
+              textColor: Colors.black,
+              offset: const Offset(-4, 4),
+              child: IconButton(
+                tooltip: '$hints hints left',
+                onPressed: hints > 0
+                    ? () {
+                        _game.triggerHint();
+                        setState(() {});
+                      }
+                    : null,
+                icon: const Icon(
+                  Icons.lightbulb,
+                  color: Color(0xFF00DDDD),
+                  size: 22,
+                ),
               ),
             ),
           ),
-        ),
       ],
       // Header is 110 tall, bottom nav 90 (body extends behind both).
       child: Padding(

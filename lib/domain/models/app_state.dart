@@ -13,6 +13,15 @@ class LevelResult {
       LevelResult(bestMoves: json['bestMoves'], stars: json['stars']);
 }
 
+enum Setting {
+  soundEffects,
+  ambientMusic,
+  tactileFeedback,
+  successVibration,
+  showHints,
+  immersiveMode,
+}
+
 class AppState extends ChangeNotifier {
   final SharedPreferences _prefs;
 
@@ -61,6 +70,23 @@ class AppState extends ChangeNotifier {
       toEncode[key.toString()] = value.toJson();
     });
     _prefs.setString('levelResults', jsonEncode(toEncode));
+  }
+
+  /// Every setting defaults to on.
+  bool setting(Setting s) => _prefs.getBool('setting.${s.name}') ?? true;
+
+  void setSetting(Setting s, bool value) {
+    _prefs.setBool('setting.${s.name}', value);
+    notifyListeners();
+  }
+
+  /// Clears level progress and results; settings are kept.
+  void resetProgress() {
+    _completedLevelsCount = 0;
+    _levelResults.clear();
+    _prefs.remove('completedLevelsCount');
+    _prefs.remove('levelResults');
+    notifyListeners();
   }
 
   bool isLevelUnlocked(int levelNumber) {
