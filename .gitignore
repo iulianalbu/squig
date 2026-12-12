@@ -46,3 +46,9 @@ app.*.map.json
 
 # flutter screenshot output
 /flutter_*.png
+
+# Local notes, not published
+/PLAN.md
+/TECH_DEBT.md
+/handoff.md
+/design/squig/DESIGN.md
