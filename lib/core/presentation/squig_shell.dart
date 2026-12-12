@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:squig/core/constants.dart';
 import 'package:squig/core/utils/haptics.dart';
 import 'package:squig/domain/models/app_state.dart';
 import 'package:squig/core/presentation/topological_background.dart';
@@ -165,7 +166,7 @@ class SquigShell extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(24.0),
             child: Text(
-              'v1.0.0'.toUpperCase(),
+              'V${AppConstants.appVersion}',
               style: GoogleFonts.jetBrainsMono(
                 color: Colors.white24,
                 fontSize: 10,
