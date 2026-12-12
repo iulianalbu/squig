@@ -4,7 +4,7 @@ import 'package:flame/game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/particles.dart';
-import 'package:flutter/material.dart' show Curves, TextStyle, Shadow, Colors;
+import 'package:flutter/material.dart' show Curves, TextStyle, Colors;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:squig/domain/models/app_state.dart';
@@ -64,6 +64,8 @@ class SquigGame extends FlameGame {
     camera.viewfinder.anchor = Anchor.topLeft;
     add(camera);
     add(puzzleWorld);
+    // HUD lives in world space so the fixed-resolution camera scales it with the grid.
+    puzzleWorld.add(_MovesHud());
 
     pieceSize = Vector2(puzzleSize.x / levelSpec.cols, puzzleSize.y / levelSpec.rows);
 
@@ -320,8 +322,11 @@ class SquigGame extends FlameGame {
     isComplete = true;
 
     int stars = 1;
-    if (movesUsed <= levelSpec.maxMoves * 0.5) stars = 3;
-    else if (movesUsed <= levelSpec.maxMoves * 0.8) stars = 2;
+    if (movesUsed <= levelSpec.maxMoves * 0.5) {
+      stars = 3;
+    } else if (movesUsed <= levelSpec.maxMoves * 0.8) {
+      stars = 2;
+    }
 
     buildContext!.read<AppState>().completeLevel(levelNumber, movesUsed, stars);
     
@@ -341,10 +346,7 @@ class SquigGame extends FlameGame {
     overlays.add('Failed');
   }
 
-  @override
-  void render(Canvas canvas) {
-    super.render(canvas);
-    
+  void renderHud(Canvas canvas) {
     // OPTIMIZED HUD RENDERING
     if (movesUsed != _lastMovesUsedForCache || _cachedSlatPicture == null) {
       _lastMovesUsedForCache = movesUsed;
@@ -365,7 +367,7 @@ class SquigGame extends FlameGame {
     final remaining = (total - movesUsed).clamp(0, total);
     final progress = remaining / total;
     
-    final slatWidth = (puzzleSize.x - 100) / 10;
+    final slatWidth = (puzzleSize.x - 100 - 9 * 8) / 10;
     final startX = 50.0;
     final y = puzzleSize.y + 60.0;
 
@@ -398,4 +400,9 @@ class SquigGame extends FlameGame {
     );
     textPainter.render(canvas, "MOVES: $movesUsed / $total", Vector2(puzzleSize.x / 2, y + 40), anchor: Anchor.center);
   }
+}
+
+class _MovesHud extends Component with HasGameReference<SquigGame> {
+  @override
+  void render(Canvas canvas) => game.renderHud(canvas);
 }

@@ -65,7 +65,7 @@ class SettingsScreen extends StatelessWidget {
           Switch(
             value: value,
             onChanged: (v) {},
-            activeColor: const Color(0xFF00DDDD),
+            activeThumbColor: const Color(0xFF00DDDD),
             activeTrackColor: const Color(0xFF00DDDD).withValues(alpha: 0.2),
             inactiveThumbColor: Colors.white24,
             inactiveTrackColor: Colors.white10,

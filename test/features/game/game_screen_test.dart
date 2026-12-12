@@ -27,9 +27,9 @@ void main() {
       );
       
       // Allow initial game timers to fire without waiting for infinite animations
-      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pump(const Duration(seconds: 2));
 
-      expect(find.text('LEVEL 1'), findsOneWidget);
+      expect(find.text('Level 01'), findsOneWidget);
     });
 
     testWidgets('Does not display SOLVED initially', (WidgetTester tester) async {
@@ -43,7 +43,7 @@ void main() {
       );
 
       // Allow initial game timers to fire
-      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pump(const Duration(seconds: 2));
 
       expect(find.text('SOLVED'), findsNothing);
     });

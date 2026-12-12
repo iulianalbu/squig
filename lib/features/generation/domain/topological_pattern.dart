@@ -134,7 +134,9 @@ class TopologicalPattern {
       for (double angle = 0; angle < 2 * pi + 0.1; angle += 0.05) {
         final pos = _getDistortedPos(center.dx + cos(angle) * radius, center.dy + sin(angle) * radius, noise, distortion, jitterMagnitude, random);
         if (first) { path.moveTo(pos.dx, pos.dy); first = false; }
-        else path.lineTo(pos.dx, pos.dy);
+        else {
+          path.lineTo(pos.dx, pos.dy);
+        }
       }
     } else {
       // Draw polygon with many points per side to allow distortion
@@ -150,7 +152,9 @@ class TopologicalPattern {
           final y = p1.dy + (p2.dy - p1.dy) * t;
           final pos = _getDistortedPos(x, y, noise, distortion, jitterMagnitude, random);
           if (first) { path.moveTo(pos.dx, pos.dy); first = false; }
-          else path.lineTo(pos.dx, pos.dy);
+          else {
+            path.lineTo(pos.dx, pos.dy);
+          }
         }
       }
     }
@@ -183,7 +187,9 @@ class TopologicalPattern {
       final finalPos = isVertical ? Offset(pos.dx - (pos.dy - base.dy), base.dy) : pos;
 
       if (first) { path.moveTo(finalPos.dx, finalPos.dy); first = false; }
-      else path.lineTo(finalPos.dx, finalPos.dy);
+      else {
+        path.lineTo(finalPos.dx, finalPos.dy);
+      }
     }
     canvas.drawPath(path, paint);
   }
@@ -201,7 +207,9 @@ class TopologicalPattern {
       final finalY = center.dy + sin(angle) * (radius + dist);
 
       if (first) { path.moveTo(finalX, finalY); first = false; }
-      else path.lineTo(finalX, finalY);
+      else {
+        path.lineTo(finalX, finalY);
+      }
     }
     canvas.drawPath(path, paint);
   }
@@ -220,7 +228,9 @@ class TopologicalPattern {
       final finalY = baseY + sin(angle) * dist;
 
       if (first) { path.moveTo(finalX, finalY); first = false; }
-      else path.lineTo(finalX, finalY);
+      else {
+        path.lineTo(finalX, finalY);
+      }
     }
     canvas.drawPath(path, paint);
   }
