@@ -28,6 +28,7 @@ class SquigGame extends FlameGame {
   bool isComplete = false;
   bool isFailed = false;
   bool isShuffling = true;
+  bool _minorKey = false;
   int movesUsed = 0;
   
   bool showHints = false;
@@ -85,13 +86,14 @@ class SquigGame extends FlameGame {
       seed: levelSpec.seed.hashCode,
     );
 
-    _setupPuzzle();
-
     final themeMap = {
       0: 'classic', 1: 'cyber', 2: 'neon', 3: 'ocean', 4: 'jungle', 5: 'desert',
     };
     final themeName = themeMap[((levelNumber - 1) ~/ 5) % 6] ?? 'classic';
-    _safePlayAudio(() => AudioService.startAmbient(themeName));
+    _minorKey = AudioService.isMinorTheme(themeName);
+    AudioService.startAmbient(themeName);
+
+    _setupPuzzle();
   }
 
   @override
@@ -167,6 +169,7 @@ class SquigGame extends FlameGame {
         ScaleEffect.to(Vector2.all(1.0), EffectController(duration: 0.6, curve: Curves.elasticOut, startDelay: homeIndex * 0.05)),
         MoveToEffect(slotPositions[homeIndex], EffectController(duration: 0.4, curve: Curves.easeOutCubic)),
       ], onComplete: () {
+        AudioService.playNote(_noteFor(homeIndex), volume: 0.25);
         spawnParticles(slotPositions[homeIndex] + pieceSize / 2, count: 5);
       }));
     }
@@ -186,7 +189,7 @@ class SquigGame extends FlameGame {
           isShuffling = false;
           camera.viewfinder.add(MoveEffect.by(Vector2(0, 10), EffectController(duration: 0.1, reverseDuration: 0.1, curve: Curves.bounceIn)));
           HapticFeedback.heavyImpact();
-          _safePlayAudio(AudioService.playShuffleThud);
+          AudioService.playShuffleThud();
           spawnParticles(puzzleSize / 2, count: 30, radius: 400);
           _updateAudioIntensity();
         }
@@ -246,7 +249,14 @@ class SquigGame extends FlameGame {
     movesUsed++;
     
     HapticFeedback.lightImpact();
-    _safePlayAudio(AudioService.playSlide);
+    final landedHome = [piece, otherPiece].where((p) => p.currentSlot == p.homeIndex);
+    if (landedHome.isEmpty) {
+      AudioService.playNote(_noteFor(piece.homeIndex));
+    } else {
+      for (final p in landedHome) {
+        AudioService.playSnap(_noteFor(p.homeIndex));
+      }
+    }
     spawnParticles(targetPosition + pieceSize / 2, count: 12);
 
     _updateAudioIntensity();
@@ -296,9 +306,8 @@ class SquigGame extends FlameGame {
     );
   }
 
-  void _safePlayAudio(Function playFunction) {
-    try { playFunction(); } catch (_) {}
-  }
+  int _noteFor(int homeIndex) =>
+      AudioService.noteFor(homeIndex: homeIndex, cols: levelSpec.cols, minor: _minorKey);
 
   void retry() {
     overlays.remove('Solved');
@@ -342,7 +351,7 @@ class SquigGame extends FlameGame {
     buildContext!.read<AppState>().completeLevel(levelNumber, movesUsed, stars);
     
     overlays.add('Solved');
-    _safePlayAudio(AudioService.playVictory);
+    AudioService.playResolve(_minorKey ? 0 : 1);
     spawnParticles(puzzleSize / 2, count: 50, radius: 600);
 
     final pieces = puzzleWorld.children.query<PieceComponent>();
@@ -355,6 +364,7 @@ class SquigGame extends FlameGame {
     if (isFailed || isComplete) return;
     isFailed = true;
     overlays.add('Failed');
+    AudioService.playFail();
   }
 
   void renderHud(Canvas canvas) {

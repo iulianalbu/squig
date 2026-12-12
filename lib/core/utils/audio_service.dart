@@ -1,42 +1,63 @@
+import 'dart:async';
 import 'package:flame_audio/flame_audio.dart';
 
+/// Generative sound: every sound is a note of D major pentatonic (B minor for
+/// minor themes), so any combination stays consonant.
+/// Assets come from tool/gen_audio.py.
 class AudioService {
+  static const int noteCount = 16;
+  static const _themes = ['classic', 'cyber', 'neon', 'ocean', 'jungle', 'desert'];
   static AudioPlayer? _currentAmbient;
 
-  static Future<void> init() async {
-    await FlameAudio.audioCache.loadAll([
-      'slide.mp3',
-      'shuffle_thud.mp3',
-      'victory.mp3',
-      // Ambient loops
-      'ambient_classic.mp3',
-      'ambient_cyber.mp3',
-      'ambient_neon.mp3',
-      'ambient_ocean.mp3',
-      'ambient_jungle.mp3',
-      'ambient_desert.mp3',
-    ]);
+  static String _note(int i) =>
+      'note_${i.clamp(0, noteCount - 1).toString().padLeft(2, '0')}.wav';
+
+  static Future<void> init() => FlameAudio.audioCache.loadAll([
+        for (var i = 0; i < noteCount; i++) _note(i),
+        'shuffle_thud.wav',
+        for (final t in _themes) 'ambient_$t.wav',
+      ]);
+
+  static bool isMinorTheme(String theme) => theme == 'ocean' || theme == 'jungle';
+
+  /// Pitch rises with a piece's home row + column: top-left lowest, bottom-right highest.
+  static int noteFor({required int homeIndex, required int cols, required bool minor}) =>
+      (minor ? 0 : 1) + homeIndex ~/ cols + homeIndex % cols;
+
+  static void _play(String file, double volume) {
+    // Audio is decoration: never let a missing plugin or file surface as an error.
+    unawaited(FlameAudio.play(file, volume: volume).then((_) {}, onError: (_) {}));
   }
 
-  static void playSlide() {
-    FlameAudio.play('slide.mp3', volume: 0.4);
+  static void playNote(int note, {double volume = 0.35}) => _play(_note(note), volume);
+
+  /// A piece landed in its home slot: its note plus the next chord tone up.
+  static void playSnap(int note) {
+    playNote(note, volume: 0.6);
+    playNote(note + 2, volume: 0.35);
   }
 
-  static void playShuffleThud() {
-    FlameAudio.play('shuffle_thud.mp3', volume: 0.7);
+  static void playShuffleThud() => _play('shuffle_thud.wav', 0.8);
+
+  /// Rising arpeggio from [root] through two octaves of the scale.
+  static void playResolve(int root) {
+    for (var i = 0; i <= 10; i += 2) {
+      Future.delayed(Duration(milliseconds: 70 * i), () => playNote(root + i, volume: 0.5));
+    }
   }
 
-  static void playVictory() {
-    FlameAudio.play('victory.mp3', volume: 0.6);
+  /// Falling minor third at the bottom of the range.
+  static void playFail() {
+    playNote(2, volume: 0.5);
+    Future.delayed(const Duration(milliseconds: 220), () => playNote(0, volume: 0.5));
   }
 
   static Future<void> startAmbient(String themeName) async {
     await stopAmbient();
-    final fileName = 'ambient_$themeName.mp3';
     try {
-      _currentAmbient = await FlameAudio.loopLongAudio(fileName, volume: 0.25);
+      _currentAmbient = await FlameAudio.loopLongAudio('ambient_$themeName.wav', volume: 0.25);
     } catch (_) {
-      // Audio file might not exist yet
+      // No audio plugin (tests) or missing file: play silently.
     }
   }
 

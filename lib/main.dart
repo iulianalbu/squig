@@ -19,12 +19,11 @@ void main() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   
   // Initialize Audio
-  // Note: This will fail if files are missing, so we'll catch errors 
-  // until the user adds the actual mp3s to assets/audio/
+  // Assets come from tool/gen_audio.py; a failed preload only costs latency.
   try {
     await AudioService.init();
   } catch (e) {
-    debugPrint('Audio files not found yet. Skipping audio init.');
+    debugPrint('Audio preload failed: $e');
   }
 
   final prefs = await SharedPreferences.getInstance();
