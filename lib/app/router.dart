@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:squig/features/home/presentation/home_screen.dart';
 import 'package:squig/features/game/presentation/game_screen.dart';
-import 'package:squig/features/game/presentation/zen_mode_screen.dart';
 import 'package:squig/features/home/presentation/settings_screen.dart';
 
 final router = GoRouter(
@@ -29,7 +28,7 @@ final router = GoRouter(
       path: '/zen',
       pageBuilder: (context, state) => _buildPageTransition(
         state: state,
-        child: const ZenModeScreen(),
+        child: const GameScreen(zen: true),
       ),
     ),
     GoRoute(

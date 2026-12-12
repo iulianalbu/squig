@@ -19,6 +19,8 @@ import 'package:squig/core/utils/audio_service.dart';
 
 class SquigGame extends FlameGame {
   final String puzzleId;
+  /// Zen: endless relaxed play. No move limit, no fail, no stars, no progress saved.
+  final bool zen;
   late final int levelNumber;
   late final LevelSpec levelSpec;
   
@@ -49,7 +51,7 @@ class SquigGame extends FlameGame {
   Picture? _cachedSlatPicture;
   int _lastMovesUsedForCache = -1;
 
-  SquigGame({required this.puzzleId}) {
+  SquigGame({required this.puzzleId, this.zen = false}) {
     levelNumber = int.tryParse(puzzleId) ?? 1;
     levelSpec = LevelEngine.generate(levelNumber);
   }
@@ -100,6 +102,7 @@ class SquigGame extends FlameGame {
   void onRemove() {
     AudioService.stopAmbient();
     _cachedSlatPicture?.dispose();
+    _cachedSlatPicture = null;
     super.onRemove();
   }
 
@@ -261,7 +264,7 @@ class SquigGame extends FlameGame {
 
     _updateAudioIntensity();
     _checkCompletion();
-    if (!isComplete && movesUsed >= levelSpec.maxMoves) _onLevelFailed();
+    if (!zen && !isComplete && movesUsed >= levelSpec.maxMoves) _onLevelFailed();
   }
 
   void debugSolve() {
@@ -315,8 +318,9 @@ class SquigGame extends FlameGame {
     _setupPuzzle();
   }
 
+  /// Allowed during the intro shuffle too; hints are not refilled by [retry].
   void triggerHint() {
-    if (isComplete || isFailed || isShuffling || showHints || hintsRemaining <= 0) return;
+    if (isComplete || isFailed || showHints || hintsRemaining <= 0) return;
     showHints = true;
     hintsRemaining--;
     HapticFeedback.mediumImpact();
@@ -341,14 +345,15 @@ class SquigGame extends FlameGame {
     if (isComplete) return;
     isComplete = true;
 
-    int stars = 1;
-    if (movesUsed <= levelSpec.maxMoves * 0.5) {
-      stars = 3;
-    } else if (movesUsed <= levelSpec.maxMoves * 0.8) {
-      stars = 2;
+    if (!zen) {
+      int stars = 1;
+      if (movesUsed <= levelSpec.maxMoves * 0.5) {
+        stars = 3;
+      } else if (movesUsed <= levelSpec.maxMoves * 0.8) {
+        stars = 2;
+      }
+      buildContext!.read<AppState>().completeLevel(levelNumber, movesUsed, stars);
     }
-
-    buildContext!.read<AppState>().completeLevel(levelNumber, movesUsed, stars);
     
     overlays.add('Solved');
     AudioService.playResolve(_minorKey ? 0 : 1);
@@ -384,6 +389,19 @@ class SquigGame extends FlameGame {
   }
 
   void _drawGlowSlatsToCanvas(Canvas canvas) {
+    final textPainter = TextPaint(
+      style: const TextStyle(
+        color: Colors.white70, 
+        fontSize: 24, 
+        fontWeight: FontWeight.bold, 
+        fontFamily: 'JetBrains Mono'
+      )
+    );
+    if (zen) {
+      textPainter.render(canvas, "MOVES: $movesUsed", Vector2(puzzleSize.x / 2, puzzleSize.y + 100), anchor: Anchor.center);
+      return;
+    }
+
     final total = levelSpec.maxMoves;
     final remaining = (total - movesUsed).clamp(0, total);
     final progress = remaining / total;
@@ -411,14 +429,6 @@ class SquigGame extends FlameGame {
       );
     }
 
-    final textPainter = TextPaint(
-      style: const TextStyle(
-        color: Colors.white70, 
-        fontSize: 24, 
-        fontWeight: FontWeight.bold, 
-        fontFamily: 'JetBrains Mono'
-      )
-    );
     textPainter.render(canvas, "MOVES: $movesUsed / $total", Vector2(puzzleSize.x / 2, y + 40), anchor: Anchor.center);
   }
 }

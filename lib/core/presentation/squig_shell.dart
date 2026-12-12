@@ -27,10 +27,7 @@ class SquigShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
-
     return Scaffold(
-      key: scaffoldKey,
       backgroundColor: Colors.black,
       extendBody: true,
       extendBodyBehindAppBar: true,
@@ -70,9 +67,13 @@ class SquigShell extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      leading ?? IconButton(
-                        icon: const Icon(Icons.menu, color: Colors.white),
-                        onPressed: () => scaffoldKey.currentState?.openDrawer(),
+                      // No GlobalKey here: a new key per build remounted the whole
+                      // screen on every setState, disposing the running game.
+                      leading ?? Builder(
+                        builder: (context) => IconButton(
+                          icon: const Icon(Icons.menu, color: Colors.white),
+                          onPressed: () => Scaffold.of(context).openDrawer(),
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -196,7 +197,7 @@ class SquigShell extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildNavItem(Icons.grid_view, 'LEVELS', 0, () => context.go('/')),
-                _buildPlayItem(1, () {}), // Logic handled by specific screens
+                _buildPlayItem(1, () => onNavTap?.call(1)),
                 _buildNavItem(Icons.self_improvement, 'ZEN', 2, () => context.go('/zen')),
               ],
             ),

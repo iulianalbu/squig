@@ -5,15 +5,37 @@ import 'package:provider/provider.dart';
 import 'package:squig/domain/models/level_glyph.dart';
 import 'package:squig/core/presentation/squig_shell.dart';
 import 'package:squig/domain/models/app_state.dart';
+import 'package:squig/domain/models/phase.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  /// null = follow the phase of the next level to play.
+  int? _browsedIndex;
+  int? _browsedFrom;
 
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final nextLevel = appState.completedLevelsCount + 1;
-    const int totalLevelsInPhase = 15;
+    final currentIndex = Phase.ofLevel(nextLevel).index;
+    // Progress moved to a new phase since browsing: follow it again.
+    if (_browsedFrom != currentIndex) _browsedIndex = null;
+    _browsedFrom = currentIndex;
+    // Browse unlocked phases plus one locked preview.
+    final maxIndex = currentIndex + 1;
+    final phase = Phase((_browsedIndex ?? currentIndex).clamp(0, maxIndex));
+    final isPhaseLocked = !appState.isLevelUnlocked(phase.firstLevel);
+    final completedInPhase =
+        (appState.completedLevelsCount - phase.firstLevel + 1).clamp(
+          0,
+          Phase.levelsPerPhase,
+        );
 
     return SquigShell(
       currentIndex: 0,
@@ -21,34 +43,91 @@ class HomeScreen extends StatelessWidget {
         if (index == 1) context.push('/game/$nextLevel');
       },
       child: Padding(
-        padding: const EdgeInsets.only(top: 110, bottom: 100), // Adjusted for bigger header
+        padding: const EdgeInsets.only(
+          top: 110,
+          bottom: 100,
+        ), // Adjusted for bigger header
         child: Column(
           children: [
             // STATIC HEADER
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const SizedBox(width: double.infinity),
-                  Text(
-                    'Phase One'.toUpperCase(),
-                    style: GoogleFonts.jetBrainsMono(
-                      color: const Color(0xFF00DDDD).withValues(alpha: 0.7),
-                      fontSize: 12,
-                      letterSpacing: 5,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            if (isPhaseLocked) ...[
+                              Icon(
+                                Icons.lock_outline,
+                                size: 13,
+                                color: const Color(
+                                  0xFF00DDDD,
+                                ).withValues(alpha: 0.7),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            Text(
+                              phase.label.toUpperCase(),
+                              style: GoogleFonts.jetBrainsMono(
+                                color: const Color(
+                                  0xFF00DDDD,
+                                ).withValues(alpha: 0.7),
+                                fontSize: 12,
+                                letterSpacing: 5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            phase.name,
+                            maxLines: 1,
+                            style: GoogleFonts.inter(
+                              color: isPhaseLocked
+                                  ? Colors.white38
+                                  : Colors.white,
+                              fontSize: 36, // Bigger title
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -1.0,
+                            ),
+                          ),
+                        ),
+                        if (isPhaseLocked) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Complete ${Phase(phase.index - 1).name} to unlock',
+                            style: GoogleFonts.inter(
+                              color: const Color(0xFF839493),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Synchronicity',
-                    style: GoogleFonts.inter(
-                      color: Colors.white,
-                      fontSize: 36, // Bigger title
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1.0,
-                    ),
+                  _phaseChevron(
+                    Icons.chevron_left,
+                    'Previous phase',
+                    phase.index > 0
+                        ? () => setState(() => _browsedIndex = phase.index - 1)
+                        : null,
+                  ),
+                  _phaseChevron(
+                    Icons.chevron_right,
+                    'Next phase',
+                    phase.index < maxIndex
+                        ? () => setState(() => _browsedIndex = phase.index + 1)
+                        : null,
                   ),
                 ],
               ),
@@ -57,23 +136,25 @@ class HomeScreen extends StatelessWidget {
             // SCROLLABLE LEVELS
             Expanded(
               child: ListView.separated(
+                key: ValueKey(phase.index),
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                itemCount: totalLevelsInPhase,
-                separatorBuilder: (context, index) => const SizedBox(height: 20), // More breathing room
+                itemCount: Phase.levelsPerPhase,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 20), // More breathing room
                 itemBuilder: (context, index) {
-                  final levelNumber = index + 1;
+                  final levelNumber = phase.firstLevel + index;
                   final isUnlocked = appState.isLevelUnlocked(levelNumber);
                   final isCompleted = appState.isLevelCompleted(levelNumber);
                   final isNext = levelNumber == nextLevel;
                   final result = appState.getResult(levelNumber);
-                  
+
                   return _buildLevelTile(
-                    context, 
-                    levelNumber, 
-                    isUnlocked, 
-                    isCompleted, 
-                    isNext, 
-                    result?.bestMoves
+                    context,
+                    levelNumber,
+                    isUnlocked,
+                    isCompleted,
+                    isNext,
+                    result?.bestMoves,
                   );
                 },
               ),
@@ -82,11 +163,21 @@ class HomeScreen extends StatelessWidget {
             // STATIC MASTERY (Progress Slats)
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-              child: _buildMasterySlats(appState.completedLevelsCount, totalLevelsInPhase),
+              child: _buildMasterySlats(completedInPhase, Phase.levelsPerPhase),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _phaseChevron(IconData icon, String tooltip, VoidCallback? onPressed) {
+    return IconButton(
+      icon: Icon(icon, size: 28),
+      tooltip: tooltip,
+      color: const Color(0xFF00DDDD),
+      disabledColor: const Color(0xFF232C2B),
+      onPressed: onPressed,
     );
   }
 
@@ -127,16 +218,20 @@ class HomeScreen extends StatelessWidget {
                 height: 5, // Slightly thicker slats
                 margin: EdgeInsets.only(right: index == 7 ? 0 : 6),
                 decoration: BoxDecoration(
-                  color: isActive 
-                      ? const Color(0xFF00DDDD) 
+                  color: isActive
+                      ? const Color(0xFF00DDDD)
                       : const Color(0xFF192121),
                   borderRadius: BorderRadius.circular(3),
-                  boxShadow: isActive ? [
-                    BoxShadow(
-                      color: const Color(0xFF00DDDD).withValues(alpha: 0.5),
-                      blurRadius: 8,
-                    )
-                  ] : null,
+                  boxShadow: isActive
+                      ? [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF00DDDD,
+                            ).withValues(alpha: 0.5),
+                            blurRadius: 8,
+                          ),
+                        ]
+                      : null,
                 ),
               ),
             );
@@ -147,10 +242,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildLevelTile(
-    BuildContext context, 
-    int number, 
-    bool isUnlocked, 
-    bool isCompleted, 
+    BuildContext context,
+    int number,
+    bool isUnlocked,
+    bool isCompleted,
     bool isNext,
     int? bestMoves,
   ) {
@@ -160,16 +255,16 @@ class HomeScreen extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         decoration: BoxDecoration(
-          color: isNext 
+          color: isNext
               ? const Color(0xFF151D1D).withValues(alpha: 0.8)
               : const Color(0xFF0D1515).withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isNext 
+            color: isNext
                 ? const Color(0xFF00DDDD).withValues(alpha: 0.8)
-                : isCompleted 
-                    ? const Color(0xFF00DDDD).withValues(alpha: 0.3)
-                    : const Color(0xFF232C2B),
+                : isCompleted
+                ? const Color(0xFF00DDDD).withValues(alpha: 0.3)
+                : const Color(0xFF232C2B),
             width: 1.5,
           ),
           boxShadow: [
@@ -184,7 +279,7 @@ class HomeScreen extends StatelessWidget {
                 color: const Color(0xFF00DDDD).withValues(alpha: 0.2),
                 blurRadius: 25,
                 spreadRadius: -5,
-              )
+              ),
           ],
         ),
         child: Row(
@@ -195,17 +290,21 @@ class HomeScreen extends StatelessWidget {
               height: 56,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isNext ? const Color(0xFF00DDDD) : Colors.black.withValues(alpha: 0.3),
+                color: isNext
+                    ? const Color(0xFF00DDDD)
+                    : Colors.black.withValues(alpha: 0.3),
                 border: Border.all(
                   color: isNext ? Colors.transparent : const Color(0xFF3A4A49),
                   width: 2,
                 ),
-                boxShadow: isNext ? [
-                  const BoxShadow(
-                    color: Color(0xFF00DDDD),
-                    blurRadius: 10,
-                  )
-                ] : null,
+                boxShadow: isNext
+                    ? [
+                        const BoxShadow(
+                          color: Color(0xFF00DDDD),
+                          blurRadius: 10,
+                        ),
+                      ]
+                    : null,
               ),
               alignment: Alignment.center,
               child: Text(
@@ -234,14 +333,16 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    isCompleted 
-                        ? 'Completed • $bestMoves MV' 
-                        : isNext 
-                            ? 'Active Session'
-                            : isUnlocked ? 'Ready to play' : 'Chapter Locked',
+                    isCompleted
+                        ? 'Completed • $bestMoves MV'
+                        : isNext
+                        ? 'Active Session'
+                        : isUnlocked
+                        ? 'Ready to play'
+                        : 'Chapter Locked',
                     style: GoogleFonts.inter(
-                      color: isNext 
-                          ? const Color(0xFF00DDDD) 
+                      color: isNext
+                          ? const Color(0xFF00DDDD)
                           : const Color(0xFF839493).withValues(alpha: 0.8),
                       fontSize: 14,
                       fontWeight: isNext ? FontWeight.w800 : FontWeight.w500,
@@ -256,7 +357,11 @@ class HomeScreen extends StatelessWidget {
             else if (!isUnlocked)
               const Icon(Icons.lock_outline, color: Color(0xFF323B3B), size: 24)
             else if (isNext)
-              const Icon(Icons.arrow_forward_ios, color: Color(0xFF00DDDD), size: 18),
+              const Icon(
+                Icons.arrow_forward_ios,
+                color: Color(0xFF00DDDD),
+                size: 18,
+              ),
           ],
         ),
       ),
