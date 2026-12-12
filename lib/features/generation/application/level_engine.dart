@@ -16,6 +16,32 @@ class LevelEngine {
     const SquigTheme(backgroundColor: voidBlack, lineColor: silver),
   ];
 
+  /// True if every unlocked tile can reach every other by swapping with
+  /// 4-neighbours (pieces only ever swap with adjacent unlocked pieces).
+  static bool _freeTilesConnected(int rows, int cols, Set<int> locked) {
+    final total = rows * cols;
+    final start = Iterable<int>.generate(total).firstWhere(
+      (i) => !locked.contains(i),
+      orElse: () => -1,
+    );
+    if (start < 0) return true;
+    final seen = {start};
+    final stack = [start];
+    while (stack.isNotEmpty) {
+      final i = stack.removeLast();
+      final r = i ~/ cols, c = i % cols;
+      for (final n in [
+        if (r > 0) i - cols,
+        if (r < rows - 1) i + cols,
+        if (c > 0) i - 1,
+        if (c < cols - 1) i + 1,
+      ]) {
+        if (!locked.contains(n) && seen.add(n)) stack.add(n);
+      }
+    }
+    return seen.length == total - locked.length;
+  }
+
   static LevelSpec generate(int levelNumber) {
     final seed = 'squig_level_$levelNumber';
     final random = Random(levelNumber);
@@ -66,7 +92,9 @@ class LevelEngine {
       final totalPieces = rows * cols;
       while (lockedIndices.length < numToLock) {
         int idx = random.nextInt(totalPieces);
-        if (!lockedIndices.contains(idx)) {
+        // A lock that walls off free tiles makes the shuffle unsolvable.
+        if (!lockedIndices.contains(idx) &&
+            _freeTilesConnected(rows, cols, {...lockedIndices, idx})) {
           lockedIndices.add(idx);
         }
       }
