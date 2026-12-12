@@ -10,7 +10,10 @@ class MovingBackground extends Component {
   late TopologicalPattern pattern;
   
   Image? _cachedImage;
-  ImageShader? _shader;
+  final Paint _paint = Paint();
+  late final Rect _bounds = Rect.fromLTWH(0, 0, puzzleSize.x, puzzleSize.y);
+  double _offsetX = 0;
+  double _offsetY = 0;
   
   double _time = 0;
   static const double _speed = 20.0;
@@ -39,22 +42,25 @@ class MovingBackground extends Component {
       bossFigure: levelSpec.bossFigure,
     );
 
-    _shader = ImageShader(
-      _cachedImage!,
-      TileMode.mirror,
-      TileMode.mirror,
-      Float64List.fromList(Matrix4.identity().storage),
-    );
+    _applyShader();
   }
 
   @override
   void update(double dt) {
     _time += dt * _speed;
-    
-    final matrix = Matrix4.identity();
-    matrix.setTranslationRaw(_time, _time * 0.5, 0.0);
-    
-    _shader = ImageShader(
+    // Quarter-unit steps: smooth drift, but no new shader on frames it wouldn't move.
+    final x = (_time * 4).floor() / 4;
+    final y = (_time * 2).floor() / 4;
+    if (x == _offsetX && y == _offsetY) return;
+    _offsetX = x;
+    _offsetY = y;
+    _applyShader();
+  }
+
+  void _applyShader() {
+    final matrix = Matrix4.identity()
+      ..setTranslationRaw(_offsetX, _offsetY, 0.0);
+    _paint.shader = ImageShader(
       _cachedImage!,
       TileMode.mirror,
       TileMode.mirror,
@@ -64,9 +70,7 @@ class MovingBackground extends Component {
 
   @override
   void render(Canvas canvas) {
-    if (_shader == null) return;
-
-    final paint = Paint()..shader = _shader;
-    canvas.drawRect(Rect.fromLTWH(0, 0, puzzleSize.x, puzzleSize.y), paint);
+    if (_cachedImage == null) return;
+    canvas.drawRect(_bounds, _paint);
   }
 }

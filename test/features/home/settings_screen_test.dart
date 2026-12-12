@@ -14,10 +14,12 @@ void main() {
       'levelResults': '{"1":{"bestMoves":5,"stars":3}}',
     });
     appState = AppState(await SharedPreferences.getInstance());
-    await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: appState,
-      child: const MaterialApp(home: SettingsScreen()),
-    ));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: appState,
+        child: const MaterialApp(home: SettingsScreen()),
+      ),
+    );
   }
 
   testWidgets('Toggling a switch saves the setting', (tester) async {
@@ -33,7 +35,9 @@ void main() {
     expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
   });
 
-  testWidgets('Reset progress asks first, then clears levels only', (tester) async {
+  testWidgets('Reset progress asks first, then clears levels only', (
+    tester,
+  ) async {
     await pumpSettings(tester);
     appState.setSetting(Setting.showHints, false);
     // ListView builds lazily; scroll the button into view and clear of the bottom nav.
@@ -54,5 +58,12 @@ void main() {
     expect(appState.completedLevelsCount, 0);
     expect(appState.getResult(1), isNull);
     expect(appState.setting(Setting.showHints), isFalse);
+  });
+
+  testWidgets('Tapping the label toggles the setting', (tester) async {
+    await pumpSettings(tester);
+    await tester.tap(find.text('Ambient Music'));
+    await tester.pump();
+    expect(appState.setting(Setting.ambientMusic), isFalse);
   });
 }

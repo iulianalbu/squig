@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:squig/app/router.dart';
 
 class SquigApp extends StatelessWidget {
@@ -18,6 +19,14 @@ class SquigApp extends StatelessWidget {
         useMaterial3: true,
       ),
       routerConfig: router,
+      // Light status bar icons on the black UI when Immersive Mode is off.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
+        ),
+        child: child!,
+      ),
     );
   }
 }

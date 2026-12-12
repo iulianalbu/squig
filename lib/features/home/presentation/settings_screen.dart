@@ -19,7 +19,12 @@ class SettingsScreen extends StatelessWidget {
       currentIndex: -1, // No nav active
       title: 'SETTINGS',
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 130, 24, 100),
+        padding: EdgeInsets.fromLTRB(
+          24,
+          SquigShell.headerHeight(context) + 20,
+          24,
+          SquigShell.navHeight(context) + 24,
+        ),
         children: [
           _buildSectionHeader('AUDIO'),
           toggle('Sound Effects', Setting.soundEffects),
@@ -95,30 +100,26 @@ class SettingsScreen extends StatelessWidget {
     bool value,
     ValueChanged<bool> onChanged,
   ) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF151D1D).withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white10),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: GoogleFonts.inter(color: Colors.white70, fontSize: 16),
-          ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: const Color(0xFF00DDDD),
-            activeTrackColor: const Color(0xFF00DDDD).withValues(alpha: 0.2),
-            inactiveThumbColor: Colors.white24,
-            inactiveTrackColor: Colors.white10,
-          ),
-        ],
+    // Whole row toggles and reads as one named switch.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SwitchListTile(
+        value: value,
+        onChanged: onChanged,
+        title: Text(
+          label,
+          style: GoogleFonts.inter(color: Colors.white70, fontSize: 16),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        tileColor: const Color(0xFF151D1D).withValues(alpha: 0.6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Colors.white10),
+        ),
+        activeThumbColor: const Color(0xFF00DDDD),
+        activeTrackColor: const Color(0xFF00DDDD).withValues(alpha: 0.2),
+        inactiveThumbColor: Colors.white24,
+        inactiveTrackColor: Colors.white10,
       ),
     );
   }

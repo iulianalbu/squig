@@ -9,17 +9,16 @@ final router = GoRouter(
   routes: [
     GoRoute(
       path: '/',
-      pageBuilder: (context, state) => _buildPageTransition(
-        state: state,
-        child: const HomeScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          _buildPageTransition(state: state, child: const HomeScreen()),
     ),
     GoRoute(
       path: '/game/:id',
       pageBuilder: (context, state) {
         final id = state.pathParameters['id']!;
-        return _buildPageTransition(
-          state: state,
+        // Pushed screens use the platform route: iOS swipe-back, Android predictive back.
+        return MaterialPage(
+          key: state.pageKey,
           child: GameScreen(puzzleId: id),
         );
       },
@@ -33,15 +32,13 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/settings',
-      pageBuilder: (context, state) => _buildPageTransition(
-        state: state,
-        child: const SettingsScreen(),
-      ),
+      pageBuilder: (context, state) =>
+          MaterialPage(key: state.pageKey, child: const SettingsScreen()),
     ),
   ],
 );
 
-/// A custom "Liquid Fade" transition that feels meditative and premium.
+/// Quick cross-fade for tab switches (Levels, Zen).
 CustomTransitionPage _buildPageTransition({
   required GoRouterState state,
   required Widget child,
@@ -49,24 +46,13 @@ CustomTransitionPage _buildPageTransition({
   return CustomTransitionPage(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 500),
-    reverseTransitionDuration: const Duration(milliseconds: 400),
+    transitionDuration: const Duration(milliseconds: 200),
+    reverseTransitionDuration: const Duration(milliseconds: 150),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final fade = CurvedAnimation(
-        parent: animation,
-        curve: const Interval(0.0, 0.8, curve: Curves.easeInOut),
-      );
-      
-      final scale = Tween<double>(begin: 0.96, end: 1.0).animate(
-        CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-      );
-
+      if (MediaQuery.disableAnimationsOf(context)) return child;
       return FadeTransition(
-        opacity: fade,
-        child: ScaleTransition(
-          scale: scale,
-          child: child,
-        ),
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+        child: child,
       );
     },
   );

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 /// Generative sound: every sound is a note of D major pentatonic (B minor for
@@ -98,8 +99,32 @@ class AudioService {
     final handle = _ambient;
     if (handle == null) return;
     _ambient = null;
+    if (_ambientPaused) {
+      // A paused voice never advances its fader or scheduled stop.
+      SoLoud.instance.stop(handle);
+      return;
+    }
     SoLoud.instance.fadeVolume(handle, 0, _ambientFade);
     SoLoud.instance.scheduleStop(handle, _ambientFade);
+  }
+
+  /// App hidden: freeze the drone in place; [resumeAmbient] continues it.
+  /// Music off means no drone handle, so both are no-ops then.
+  static void pauseAmbient() => _setAmbientPaused(true);
+
+  static void resumeAmbient() => _setAmbientPaused(false);
+
+  static bool _ambientPaused = false;
+
+  static void _setAmbientPaused(bool paused) {
+    _ambientPaused = paused;
+    final handle = _ambient;
+    if (handle == null) return;
+    try {
+      SoLoud.instance.setPause(handle, paused);
+    } catch (e) {
+      debugPrint('Ambient pause failed: $e'); // voice already gone; nothing to pause
+    }
   }
 
   // Adjust volume based on progress (0.0 to 1.0)

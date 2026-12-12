@@ -18,7 +18,7 @@ class Haptics {
   }
 
   static void blocked() {
-    if (tactile) HapticFeedback.vibrate();
+    if (tactile) HapticFeedback.selectionClick();
   }
 
   static void solved() {

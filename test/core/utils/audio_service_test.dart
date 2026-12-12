@@ -21,4 +21,9 @@ void main() {
     expect(AudioService.isMinorTheme('jungle'), isTrue);
     expect(AudioService.isMinorTheme('classic'), isFalse);
   });
+
+  test('Pausing and resuming with no drone playing is a no-op', () {
+    AudioService.pauseAmbient();
+    AudioService.resumeAmbient();
+  });
 }

@@ -41,6 +41,9 @@ void main() async {
   applySettings();
   appState.addListener(applySettings);
 
+  // Silence the drone while the app is backgrounded; registers itself with the binding.
+  AppLifecycleListener(onHide: AudioService.pauseAmbient, onShow: AudioService.resumeAmbient);
+
   runApp(
     ChangeNotifierProvider.value(
       value: appState,

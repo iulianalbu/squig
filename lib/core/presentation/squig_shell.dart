@@ -1,7 +1,11 @@
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:squig/core/utils/haptics.dart';
+import 'package:squig/domain/models/app_state.dart';
 import 'package:squig/core/presentation/topological_background.dart';
 import 'package:squig/core/presentation/squig_logo.dart';
 
@@ -12,7 +16,6 @@ class SquigShell extends StatelessWidget {
   final Widget? leading;
   final List<Widget>? actions;
   final int currentIndex;
-  final Function(int)? onNavTap;
 
   const SquigShell({
     super.key,
@@ -22,23 +25,33 @@ class SquigShell extends StatelessWidget {
     this.leading,
     this.actions,
     this.currentIndex = 1,
-    this.onNavTap,
   });
+
+  /// Header height including the status bar inset.
+  static double headerHeight(BuildContext context) =>
+      70 + math.max(40, MediaQuery.paddingOf(context).top);
+
+  /// Bottom nav height including the home-indicator inset.
+  static double navHeight(BuildContext context) =>
+      70 + math.max(20, MediaQuery.paddingOf(context).bottom);
 
   @override
   Widget build(BuildContext context) {
+    final canPop = Navigator.canPop(context);
     return Scaffold(
       backgroundColor: Colors.black,
       extendBody: true,
       extendBodyBehindAppBar: true,
       drawer: _buildDrawer(context),
+      // Edge drags belong to the board; the menu button opens the drawer.
+      drawerEnableOpenDragGesture: false,
       body: Stack(
         children: [
           const RepaintBoundary(
             child: TopologicalBackground(lineColor: Color(0xFF00DDDD)),
           ),
           child,
-          
+
           Positioned(
             top: 0,
             left: 0,
@@ -47,8 +60,12 @@ class SquigShell extends StatelessWidget {
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                 child: Container(
-                  height: 110,
-                  padding: const EdgeInsets.only(top: 40, left: 16, right: 16),
+                  height: headerHeight(context),
+                  padding: EdgeInsets.only(
+                    top: headerHeight(context) - 70,
+                    left: 16,
+                    right: 16,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF0D1515).withValues(alpha: 0.7),
                     border: Border(
@@ -62,19 +79,27 @@ class SquigShell extends StatelessWidget {
                         color: Colors.black.withValues(alpha: 0.5),
                         blurRadius: 30,
                         offset: const Offset(0, 10),
-                      )
+                      ),
                     ],
                   ),
                   child: Row(
                     children: [
                       // No GlobalKey here: a new key per build remounted the whole
                       // screen on every setState, disposing the running game.
-                      leading ?? Builder(
-                        builder: (context) => IconButton(
-                          icon: const Icon(Icons.menu, color: Colors.white),
-                          onPressed: () => Scaffold.of(context).openDrawer(),
-                        ),
-                      ),
+                      leading ??
+                          (canPop
+                              ? const BackButton(color: Colors.white)
+                              : Builder(
+                                  builder: (context) => IconButton(
+                                    tooltip: 'Menu',
+                                    icon: const Icon(
+                                      Icons.menu,
+                                      color: Colors.white,
+                                    ),
+                                    onPressed: () =>
+                                        Scaffold.of(context).openDrawer(),
+                                  ),
+                                )),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Text(
@@ -89,14 +114,14 @@ class SquigShell extends StatelessWidget {
                               const Shadow(
                                 color: Color(0xFF00DDDD),
                                 blurRadius: 15,
-                              )
+                              ),
                             ],
                           ),
                         ),
                       ),
-                      actions != null 
-                        ? Row(children: actions!) 
-                        : const SizedBox(width: 48),
+                      actions != null
+                          ? Row(children: actions!)
+                          : const SizedBox(width: 48),
                     ],
                   ),
                 ),
@@ -152,7 +177,11 @@ class SquigShell extends StatelessWidget {
             padding: const EdgeInsets.all(24.0),
             child: Text(
               'v1.0.0'.toUpperCase(),
-              style: GoogleFonts.jetBrainsMono(color: Colors.white24, fontSize: 10, letterSpacing: 2),
+              style: GoogleFonts.jetBrainsMono(
+                color: Colors.white24,
+                fontSize: 10,
+                letterSpacing: 2,
+              ),
             ),
           ),
         ],
@@ -177,9 +206,20 @@ class SquigShell extends StatelessWidget {
   }
 
   Widget _buildBottomNav(BuildContext context) {
+    void play() {
+      final path = '/game/${context.read<AppState>().completedLevelsCount + 1}';
+      // From Zen, replace it: a game pushed over Zen keeps Zen's Flame loop
+      // and drone running offstage.
+      currentIndex == 2 ? context.go(path) : context.push(path);
+    }
+
     return Container(
-      height: 90,
-      padding: const EdgeInsets.only(bottom: 20, left: 24, right: 24),
+      height: navHeight(context),
+      padding: EdgeInsets.only(
+        bottom: navHeight(context) - 70,
+        left: 24,
+        right: 24,
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
         child: BackdropFilter(
@@ -193,69 +233,100 @@ class SquigShell extends StatelessWidget {
                 width: 1,
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(Icons.grid_view, 'LEVELS', 0, () => context.go('/')),
-                _buildPlayItem(1, () => onNavTap?.call(1)),
-                _buildNavItem(Icons.self_improvement, 'ZEN', 2, () => context.go('/zen')),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, String label, int index, VoidCallback onTap) {
-    final isActive = currentIndex == index;
-    return InkWell(
-      onTap: onTap,
-      child: Opacity(
-        opacity: isActive ? 1.0 : 0.4,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: Colors.white, size: 24),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: GoogleFonts.jetBrainsMono(
-                color: Colors.white,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.5,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Row(
+                children: [
+                  _navTap(
+                    0,
+                    'Levels',
+                    () => context.go('/'),
+                    _buildNavItem(Icons.grid_view, 'LEVELS', 0),
+                  ),
+                  _navTap(1, 'Play next level', play, _buildPlayItem(1)),
+                  _navTap(
+                    2,
+                    'Zen',
+                    () => context.go('/zen'),
+                    _buildNavItem(Icons.self_improvement, 'ZEN', 2),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildPlayItem(int index, VoidCallback onTap) {
+  Widget _navTap(int index, String label, VoidCallback go, Widget child) {
     final isActive = currentIndex == index;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        width: 50,
-        height: 50,
-        decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF00DDDD).withValues(alpha: 0.2) : const Color(0xFF00DDDD).withValues(alpha: 0.1),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: const Color(0xFF00DDDD).withValues(alpha: 0.3),
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00DDDD).withValues(alpha: 0.3),
-              blurRadius: isActive ? 20 : 15,
-            ),
-          ],
+    void onTap() {
+      if (isActive) return;
+      Haptics.light();
+      go();
+    }
+
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap, // excludeSemantics drops the InkWell's own tap action
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(height: 56, child: Center(child: child)),
         ),
-        child: const Icon(Icons.play_arrow, color: Colors.white, size: 30),
       ),
+    );
+  }
+
+  Widget _buildNavItem(IconData icon, String label, int index) {
+    final isActive = currentIndex == index;
+    return Opacity(
+      opacity: isActive ? 1.0 : 0.6,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.white, size: 24),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: GoogleFonts.jetBrainsMono(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlayItem(int index) {
+    final isActive = currentIndex == index;
+    return Container(
+      width: 50,
+      height: 50,
+      decoration: BoxDecoration(
+        color: isActive
+            ? const Color(0xFF00DDDD).withValues(alpha: 0.2)
+            : const Color(0xFF00DDDD).withValues(alpha: 0.1),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: const Color(0xFF00DDDD).withValues(alpha: 0.3),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00DDDD).withValues(alpha: 0.3),
+            blurRadius: isActive ? 20 : 15,
+          ),
+        ],
+      ),
+      child: const Icon(Icons.play_arrow, color: Colors.white, size: 30),
     );
   }
 }

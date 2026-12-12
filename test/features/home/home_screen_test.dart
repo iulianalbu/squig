@@ -38,7 +38,7 @@ void main() {
   ) async {
     await _pumpHome(tester, 0);
     await tester.tap(find.byTooltip('Next phase'));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Divergence'), findsOneWidget);
     expect(find.text('Complete Synchronicity to unlock'), findsOneWidget);
     final next = tester.widget<IconButton>(
@@ -48,5 +48,16 @@ void main() {
       ),
     );
     expect(next.onPressed, isNull);
+  });
+
+  testWidgets('tapping a locked tile explains how to unlock it', (
+    tester,
+  ) async {
+    await _pumpHome(tester, 0);
+    expect(find.text('Locked'), findsWidgets);
+    expect(find.text('Chapter Locked'), findsNothing);
+    await tester.tap(find.text('02'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Finish level 1 first'), findsOneWidget);
   });
 }

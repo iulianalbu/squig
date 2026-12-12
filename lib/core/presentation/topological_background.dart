@@ -18,7 +18,18 @@ class _TopologicalBackgroundState extends State<TopologicalBackground> with Sing
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 40), // Slower for smoother interpolation
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduce Motion freezes the drift; off-screen routes are already muted by TickerMode via vsync.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override
