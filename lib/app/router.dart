@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:squig/features/home/presentation/home_screen.dart';
 import 'package:squig/features/game/presentation/game_screen.dart';

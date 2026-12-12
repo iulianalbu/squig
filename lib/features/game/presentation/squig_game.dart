@@ -5,7 +5,7 @@ import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/events.dart';
 import 'package:flame/particles.dart';
-import 'package:flutter/material.dart' show Curves, TextStyle, Colors, MediaQuery;
+import 'package:material_ui/material_ui.dart' show Curves, TextStyle, Colors, MediaQuery;
 import 'package:provider/provider.dart';
 import 'package:squig/domain/models/app_state.dart';
 import 'package:squig/domain/models/level_spec.dart';

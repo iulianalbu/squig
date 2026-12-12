@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart' show Colors, TextPainter, TextSpan, TextStyle, TextDirection;
+import 'package:material_ui/material_ui.dart' show Colors, TextPainter, TextSpan, TextStyle, TextDirection;
 
 class ImageUtils {
   static Future<Image> generateTestImage({

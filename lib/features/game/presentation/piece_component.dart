@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/effects.dart';
-import 'package:flutter/material.dart' show Curve, Curves, TextStyle, Colors, FontWeight, LinearGradient, Alignment, Icons;
+import 'package:material_ui/material_ui.dart' show Curve, Curves, TextStyle, Colors, FontWeight, LinearGradient, Alignment, Icons;
 import 'package:squig/features/game/presentation/squig_game.dart';
 
 enum SlideDirection { up, down, left, right }
