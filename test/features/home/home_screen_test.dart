@@ -33,21 +33,25 @@ void main() {
     expect(find.text('0%'), findsOneWidget);
   });
 
-  testWidgets('can preview the next locked phase but not beyond', (
+  testWidgets('next phase stays hidden until it is reached', (tester) async {
+    await _pumpHome(tester, 14);
+    expect(find.byTooltip('Next phase').hitTestable(), findsNothing);
+    expect(find.byTooltip('Previous phase').hitTestable(), findsNothing);
+    expect(find.text('Divergence'), findsNothing);
+  });
+
+  testWidgets('can browse back to a finished phase and forward again', (
     tester,
   ) async {
-    await _pumpHome(tester, 0);
-    await tester.tap(find.byTooltip('Next phase'));
+    await _pumpHome(tester, 15);
+    expect(find.byTooltip('Next phase').hitTestable(), findsNothing);
+    await tester.tap(find.byTooltip('Previous phase'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Synchronicity'), findsOneWidget);
+    await tester.tap(find.byTooltip('Next phase').hitTestable());
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Divergence'), findsOneWidget);
-    expect(find.text('Complete Synchronicity to unlock'), findsOneWidget);
-    final next = tester.widget<IconButton>(
-      find.ancestor(
-        of: find.byIcon(Icons.chevron_right),
-        matching: find.byType(IconButton),
-      ),
-    );
-    expect(next.onPressed, isNull);
+    expect(find.byTooltip('Next phase').hitTestable(), findsNothing);
   });
 
   testWidgets('tapping a locked tile explains how to unlock it', (

@@ -30,10 +30,8 @@ class _HomeScreenState extends State<HomeScreen> {
     // Progress moved to a new phase since browsing: follow it again.
     if (_browsedFrom != currentIndex) _browsedIndex = null;
     _browsedFrom = currentIndex;
-    // Browse unlocked phases plus one locked preview.
-    final maxIndex = currentIndex + 1;
-    final phase = Phase((_browsedIndex ?? currentIndex).clamp(0, maxIndex));
-    final isPhaseLocked = !appState.isLevelUnlocked(phase.firstLevel);
+    // Only reached phases can be browsed: the next one stays a surprise.
+    final phase = Phase((_browsedIndex ?? currentIndex).clamp(0, currentIndex));
     if (phase.index != _shownPhase) {
       _slideDir = phase.index >= (_shownPhase ?? phase.index) ? 1 : -1;
       _shownPhase = phase.index;
@@ -97,16 +95,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Row(
                             children: [
-                              if (isPhaseLocked) ...[
-                                Icon(
-                                  Icons.lock_outline,
-                                  size: 13,
-                                  color: const Color(
-                                    0xFF00DDDD,
-                                  ).withValues(alpha: 0.7),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
                               Text(
                                 phase.label.toUpperCase(),
                                 style: GoogleFonts.jetBrainsMono(
@@ -128,26 +116,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               phase.name,
                               maxLines: 1,
                               style: GoogleFonts.inter(
-                                color: isPhaseLocked
-                                    ? Colors.white38
-                                    : Colors.white,
+                                color: Colors.white,
                                 fontSize: 36, // Bigger title
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -1.0,
                               ),
                             ),
                           ),
-                          if (isPhaseLocked) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              'Complete ${Phase(phase.index - 1).name} to unlock',
-                              style: GoogleFonts.inter(
-                                color: const Color(0xFF839493),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -162,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _phaseChevron(
                     Icons.chevron_right,
                     'Next phase',
-                    phase.index < maxIndex
+                    phase.index < currentIndex
                         ? () => setState(() => _browsedIndex = phase.index + 1)
                         : null,
                   ),
@@ -192,7 +167,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       isUnlocked,
                       isCompleted,
                       isNext,
-                      isPhaseLocked,
                       result?.bestMoves,
                       nextLevel,
                     );
@@ -216,13 +190,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Hidden, not disabled, when there is nowhere to go; keeps its space.
   Widget _phaseChevron(IconData icon, String tooltip, VoidCallback? onPressed) {
-    return IconButton(
-      icon: Icon(icon, size: 28),
-      tooltip: tooltip,
-      color: const Color(0xFF00DDDD),
-      disabledColor: const Color(0xFF232C2B),
-      onPressed: onPressed,
+    return Visibility(
+      visible: onPressed != null,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: IconButton(
+        icon: Icon(icon, size: 28),
+        tooltip: tooltip,
+        color: const Color(0xFF00DDDD),
+        onPressed: onPressed,
+      ),
     );
   }
 
@@ -295,7 +275,6 @@ class _HomeScreenState extends State<HomeScreen> {
     bool isUnlocked,
     bool isCompleted,
     bool isNext,
-    bool isPhaseLocked,
     int? bestMoves,
     int nextLevel,
   ) {
@@ -415,8 +394,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               ? 'Active Session'
                               : isUnlocked
                               ? 'Ready to play'
-                              : isPhaseLocked
-                              ? 'Chapter Locked'
                               : 'Locked',
                           style: GoogleFonts.inter(
                             color: isNext
