@@ -316,6 +316,7 @@ class SquigGame extends FlameGame {
   PieceComponent _pieceAt(int slot) => _pieces.firstWhere((p) => p.currentSlot == slot);
 
   void onPieceSlide(PieceComponent piece, SlideDirection direction) {
+    wake();
     if (isComplete || isFailed || isShuffling) return;
     if (piece.isLocked) {
       _rejectMove(piece, direction);
@@ -412,6 +413,7 @@ class SquigGame extends FlameGame {
   }
 
   void debugSolve() {
+    wake();
     if (isComplete || isFailed) return;
     final List<Future> arrivals = [];
     for (var piece in _pieces) {
@@ -465,12 +467,42 @@ class SquigGame extends FlameGame {
 
   /// Allowed during the intro shuffle too; hints are not refilled by [retry].
   void triggerHint() {
+    wake(); // may come from a screen reader action, not a touch
     if (isComplete || isFailed || showHints || hintsRemaining <= 0) return;
     showHints = true;
     hintsRemaining--;
     Haptics.medium();
     add(TimerComponent(period: 3, removeOnFinish: true, onTick: () => showHints = false));
   }
+
+  /// Seconds without input before an unchanging board stops drawing frames.
+  static const idleAfter = 4.0;
+  double _idle = 0;
+  bool _idlePaused = false;
+
+  /// Input arrived: restart the idle clock and draw again if only idling stopped the engine.
+  void wake() {
+    _idle = 0;
+    if (_idlePaused) resumeEngine();
+  }
+
+  // Any other pause (menu, result card, covering route) owns the engine; wake() leaves it alone.
+  @override
+  void pauseEngine() {
+    _idlePaused = false;
+    super.pauseEngine();
+  }
+
+  @override
+  void resumeEngine() {
+    _idlePaused = false;
+    _idle = 0;
+    super.resumeEngine();
+  }
+
+  /// Something still animates on its own: a slide, shake, particles, a pending delay.
+  bool get _busy => showHints || hintAlpha > 0 ||
+      descendants().any((c) => c is Effect || c is TimerComponent || c is ParticleSystemComponent);
 
   @override
   void update(double dt) {
@@ -479,6 +511,12 @@ class SquigGame extends FlameGame {
     if (!_frozen && !reduceMotion) {
       background.update(dt);
       dvdBlock.update(dt);
+    }
+    // Redrawing an idle board costs most of a CPU core; the drift pauses until the next touch.
+    _idle += dt;
+    if (_idle >= idleAfter && !_busy) {
+      super.pauseEngine();
+      _idlePaused = true;
     }
   }
 

@@ -179,6 +179,43 @@ void main() {
     );
   });
 
+  group('Idle pause', () {
+    testWithGame<SquigGame>(
+      'an untouched board stops drawing; a touch wakes it',
+      () => SquigGame(puzzleId: '2'),
+      (game) async {
+        await _shuffled(game);
+        await _tick(game, SquigGame.idleAfter - 1);
+        expect(game.paused, isFalse);
+        await _tick(game, 1.5);
+        expect(game.paused, isTrue);
+        game.wake();
+        expect(game.paused, isFalse);
+      },
+    );
+    testWithGame<SquigGame>(
+      'a hint keeps it awake while it shows',
+      () => SquigGame(puzzleId: '2'),
+      (game) async {
+        await _shuffled(game);
+        await _tick(game, SquigGame.idleAfter - 1);
+        game.triggerHint();
+        await _tick(game, 2.5);
+        expect(game.paused, isFalse);
+      },
+    );
+    testWithGame<SquigGame>(
+      'a touch does not undo a pause someone else made',
+      () => SquigGame(puzzleId: '2'),
+      (game) async {
+        await _shuffled(game);
+        game.pauseEngine(); // pause menu, result card or covering route
+        game.wake();
+        expect(game.paused, isTrue);
+      },
+    );
+  });
+
   group('Hints', () {
     testWithGame<SquigGame>(
       'work during the intro shuffle, cap at 3, and retry does not refill',

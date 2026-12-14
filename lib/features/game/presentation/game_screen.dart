@@ -29,6 +29,7 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   late SquigGame _game;
   late final AppLifecycleListener _lifecycle;
+
   /// We paused the engine because another route covered the game.
   bool _offstagePaused = false;
 
@@ -319,96 +320,103 @@ class _GameScreenState extends State<GameScreen> {
           _pause();
         }
       },
-      child: SquigShell(
-        currentIndex: widget.zen ? 2 : 1,
-        title: widget.zen ? 'Zen' : 'Level ${widget.puzzleId.padLeft(2, '0')}',
-        actions: [
-          IconButton(
-            tooltip: 'Pause',
-            onPressed: _pause,
-            icon: const Icon(Icons.pause, color: Color(0xFF00DDDD), size: 22),
-          ),
-          if (kDebugMode)
+      // Any touch on the screen wakes an idle-paused board before the touch is handled.
+      child: Listener(
+        onPointerDown: (_) => _game.wake(),
+        onPointerMove: (_) => _game.wake(),
+        child: SquigShell(
+          currentIndex: widget.zen ? 2 : 1,
+          title: widget.zen
+              ? 'Zen'
+              : 'Level ${widget.puzzleId.padLeft(2, '0')}',
+          actions: [
             IconButton(
-              onPressed: () => _game.debugSolve(),
-              icon: const Icon(
-                Icons.bug_report,
-                color: Colors.orangeAccent,
-                size: 22,
-              ),
+              tooltip: 'Pause',
+              onPressed: _pause,
+              icon: const Icon(Icons.pause, color: Color(0xFF00DDDD), size: 22),
             ),
-          if (context.watch<AppState>().setting(Setting.showHints))
-            Opacity(
-              opacity: hints > 0 ? 1.0 : 0.3,
-              child: Badge(
-                label: Text(
-                  '$hints',
-                  style: GoogleFonts.jetBrainsMono(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                backgroundColor: const Color(0xFF00DDDD),
-                textColor: Colors.black,
-                offset: const Offset(-4, 4),
-                child: IconButton(
-                  tooltip: '$hints hints left',
-                  onPressed: hints > 0 && !_paused
-                      ? () {
-                          _game.triggerHint();
-                          setState(() {});
-                        }
-                      : null,
-                  icon: const Icon(
-                    Icons.lightbulb,
-                    color: Color(0xFF00DDDD),
-                    size: 22,
-                  ),
+            if (kDebugMode)
+              IconButton(
+                onPressed: () => _game.debugSolve(),
+                icon: const Icon(
+                  Icons.bug_report,
+                  color: Colors.orangeAccent,
+                  size: 22,
                 ),
               ),
-            ),
-        ],
-        // Body extends behind the header and nav; clear both with a little air.
-        child: Padding(
-          padding: EdgeInsets.only(
-            top: SquigShell.headerHeight(context) + 16,
-            bottom: SquigShell.navHeight(context) + 8,
-          ),
-          child: Column(
-            children: [
-              _buildLevelInfo(),
-              Expanded(
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio:
-                        SquigGame.logicalSize /
-                        (SquigGame.logicalSize + SquigGame.hudSpace),
-                    child: GameWidget(
-                      game: _game,
-                      overlayBuilderMap: {
-                        'Solved': (context, game) => _buildMenuOverlay(
-                          context,
-                          widget.zen ? 'HARMONIZED' : 'SOLVED',
-                          const Color(0xFF00FFCC),
-                          isSuccess: true,
-                        ),
-                        'Failed': (context, game) => _buildMenuOverlay(
-                          context,
-                          'FAILED',
-                          Colors.redAccent,
-                        ),
-                        'Paused': (context, game) => _buildMenuOverlay(
-                          context,
-                          'PAUSED',
-                          const Color(0xFF00DDDD),
-                          paused: true,
-                        ),
-                      },
+            if (context.watch<AppState>().setting(Setting.showHints))
+              Opacity(
+                opacity: hints > 0 ? 1.0 : 0.3,
+                child: Badge(
+                  label: Text(
+                    '$hints',
+                    style: GoogleFonts.jetBrainsMono(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  backgroundColor: const Color(0xFF00DDDD),
+                  textColor: Colors.black,
+                  offset: const Offset(-4, 4),
+                  child: IconButton(
+                    tooltip: '$hints hints left',
+                    onPressed: hints > 0 && !_paused
+                        ? () {
+                            _game.triggerHint();
+                            setState(() {});
+                          }
+                        : null,
+                    icon: const Icon(
+                      Icons.lightbulb,
+                      color: Color(0xFF00DDDD),
+                      size: 22,
                     ),
                   ),
                 ),
               ),
-            ],
+          ],
+          // Body extends behind the header and nav; clear both with a little air.
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: SquigShell.headerHeight(context) + 16,
+              bottom: SquigShell.navHeight(context) + 8,
+            ),
+            child: Column(
+              children: [
+                _buildLevelInfo(),
+                Expanded(
+                  child: Center(
+                    child: AspectRatio(
+                      aspectRatio:
+                          SquigGame.logicalSize /
+                          (SquigGame.logicalSize + SquigGame.hudSpace),
+                      child: GameWidget(
+                        game: _game,
+                        overlayBuilderMap: {
+                          'Solved': (context, game) => _buildMenuOverlay(
+                            context,
+                            widget.zen ? 'HARMONIZED' : 'SOLVED',
+                            const Color(0xFF00FFCC),
+                            isSuccess: true,
+                          ),
+                          'Failed': (context, game) => _buildMenuOverlay(
+                            context,
+                            'FAILED',
+                            Colors.redAccent,
+                          ),
+                          'Paused': (context, game) => _buildMenuOverlay(
+                            context,
+                            'PAUSED',
+                            const Color(0xFF00DDDD),
+                            paused: true,
+                          ),
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
