@@ -408,7 +408,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 4),
                         Text(
                           isCompleted
-                              ? 'Completed • $bestMoves MV'
+                              ? (bestMoves == null
+                                    ? 'Completed'
+                                    : 'Completed • $bestMoves MV')
                               : isNext
                               ? 'Active Session'
                               : isUnlocked

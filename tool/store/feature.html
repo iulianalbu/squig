@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--
+  Google Play feature graphic, 1024x500. Query: board (screenshot path; its 4x4 board, y 723-1928 of a
+  1206x2622 capture, is cropped in). Render with --window-size=1024,500 (see frame.html).
+-->
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; font-weight: 600; src: url(../../assets/google_fonts/Inter-SemiBold.ttf); }
+@font-face { font-family: Mono; font-weight: 800; src: url(../../assets/google_fonts/JetBrainsMono-ExtraBold.ttf); }
+html, body { margin: 0; width: 1024px; height: 500px; overflow: hidden; background: #000; }
+#bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 72% 50%, #063030 0%, #020a0a 50%, #000 80%); }
+#board { position: absolute; left: 584px; top: 80px; width: 340px; height: 340px; border-radius: 18px;
+  background-repeat: no-repeat; background-size: 340px auto; background-position: 0 -203.8px;
+  transform: perspective(1400px) rotateY(-16deg) rotateX(6deg); 
+  box-shadow: 0 0 0 1px #1d3b3b, 0 30px 90px rgba(0,221,221,.28); }
+#left { position: absolute; left: 70px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+#mark { display: flex; align-items: center; gap: 18px; }
+#mark img { width: 104px; height: 104px; margin: -14px; }
+#word { font: 800 62px/1 Mono; letter-spacing: .32em; color: #00f5d4; text-shadow: 0 0 22px rgba(0,221,221,.6); }
+#tag { font: 600 46px/1.2 Inter; color: #fff; margin-top: 30px; letter-spacing: -.01em; }
+#tag em { font-style: normal; color: #00dddd; }
+</style></head>
+<body><div id="bg"></div><div id="board"></div>
+<div id="left">
+  <div id="mark"><img src="../../assets/icon_foreground.png"><span id="word">SQUIG</span></div>
+  <div id="tag">Swap tiles.<br><em>Join the lines.</em></div>
+</div>
+<script>
+// 1206px wide capture scaled to 340px: board top 723 -> 203.8px.
+document.getElementById('board').style.backgroundImage =
+  `url("${new URLSearchParams(location.search).get('board')}")`;
+</script></body></html>
